@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Galerie du Cours — Portfolio 3D Interactif</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <!-- Scène 3D Plein Écran -->
+    <canvas id="museum-canvas" aria-label="Musée virtuel 3D interactif"></canvas>
+
+    <!-- Viseur discret (mode Immersion) -->
+    <div id="immersion-reticle" class="immersion-reticle hidden" aria-hidden="true">
+      <span class="reticle-dot"></span>
+    </div>
+
+    <!-- ================================================================
+         ÉCRAN D'ACCUEIL CURATORIAL SUR FOND 3D VIVANT
+    ================================================================= -->
+    <div id="welcome-overlay" class="welcome-overlay">
+      <div class="welcome-card">
+        <div class="welcome-top-strip">
+          <span class="welcome-eyebrow" id="welcome-code">PORTFOLIO · ÉDUCATION &amp; MÉDIATION</span>
+          <span class="welcome-stats">5 Salles · Synthèses intégrales · 3D</span>
+        </div>
+
+        <h1 class="welcome-title" id="welcome-title">Design et ingénierie pédagogique</h1>
+        <p class="welcome-subtitle" id="welcome-subtitle">en contexte éducation et médiation</p>
+        <p class="welcome-author" id="welcome-author">Par Najwa Ghorab — Master 1 DIPEA</p>
+        <div class="welcome-divider"></div>
+        <p class="welcome-lead" id="welcome-lead"></p>
+
+        <div class="welcome-actions">
+          <button id="btn-enter-museum" class="btn-primary" type="button">
+            <span>Entrer dans le musée</span>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M5 12h14M13 5l7 7-7 7" />
+            </svg>
+          </button>
+          <button id="btn-start-tour-welcome" class="btn-secondary" type="button">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polygon points="6 4 20 12 6 20 6 4" />
+            </svg>
+            <span>Visite guidée</span>
+          </button>
+          <button id="btn-welcome-map" class="btn-ghost" type="button">Plan des 5 salles</button>
+        </div>
+
+        <!-- Accès direct aux 6 chapitres depuis la couverture -->
+        <div class="welcome-chapters" id="welcome-chapters"></div>
+
+        <div class="welcome-footer-row">
+          <div class="welcome-controls-inline">
+            <span><kbd>Z Q S D</kbd> marcher</span>
+            <span>·</span>
+            <span><strong>Glisser</strong> regarder</span>
+            <span>·</span>
+            <span><strong>Cliquer</strong> explorer</span>
+          </div>
+
+          <div class="welcome-mood-bar" aria-label="Choisir l'ambiance lumineuse">
+            <button type="button" class="mood-chip active" data-mood="day">Jour</button>
+            <button type="button" class="mood-chip" data-mood="golden">Vernissage</button>
+            <button type="button" class="mood-chip" data-mood="night">Nocturne</button>
+          </div>
+        </div>
+
+        <p class="welcome-note" id="welcome-note"></p>
+      </div>
+    </div>
+
+    <!-- ================================================================
+         BARRE SUPÉRIEURE GLASSMORPHIQUE (HUD)
+    ================================================================= -->
+    <header id="hud-top" class="hud-top hidden">
+      <div class="hud-brand-group">
+        <button id="btn-home-atrium" class="hud-pill hud-brand" type="button" title="Retourner au Hall Central (touche 0)">
+          <span class="brand-monogram">M</span>
+          <span id="hud-course-title" class="brand-title">Galerie du Cours</span>
+        </button>
+
+        <div class="hud-pill hud-room-badge" id="hud-room-badge">
+          <span class="room-dot" id="hud-room-dot"></span>
+          <span class="room-num" id="hud-room-num">00</span>
+          <span class="room-name" id="hud-room-name">Atrium</span>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <!-- Sélecteur d'ambiance lumineuse (Jour / Vernissage / Nocturne) -->
+        <div class="hud-pill hud-mood-switcher" role="group" aria-label="Ambiance lumineuse (touche L)">
+          <button type="button" class="hud-mood-btn active" data-mood="day" title="Lumière du jour (L)">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+            </svg>
+            <span>Jour</span>
+          </button>
+          <button type="button" class="hud-mood-btn" data-mood="golden" title="Ambiance Vernissage dorée (L)">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 10V2M4.93 10.93l1.41 1.41M2 18h2M20 18h2M19.07 10.93l-1.41 1.41M22 22H2M16 18a4 4 0 0 0-8 0" />
+            </svg>
+            <span>Vernissage</span>
+          </button>
+          <button type="button" class="hud-mood-btn" data-mood="night" title="Nocturne au musée (L)">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+            </svg>
+            <span>Nocturne</span>
+          </button>
+        </div>
+
+        <!-- Visite guidée -->
+        <button id="btn-guided-tour" class="hud-pill hud-btn" type="button" title="Lancer la visite guidée (G)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="6 4 20 12 6 20 6 4" />
+          </svg>
+          <span id="btn-tour-label">Visite guidée</span>
+        </button>
+
+        <!-- Progression de visite -->
+        <div class="hud-pill hud-progress" title="Fiches explorées durant votre visite">
+          <span id="hud-progress-label">0 / 25</span>
+          <div class="progress-track">
+            <div id="hud-progress-bar" class="progress-fill"></div>
+          </div>
+        </div>
+
+        <!-- Plan & Recherche instantanée -->
+        <button id="btn-open-directory" class="hud-pill hud-btn" type="button" title="Plan complet et recherche (M ou ⌘K)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8" />
+            <path d="m21 21-4.3-4.3" />
+          </svg>
+          <span>Plan</span>
+          <kbd class="hud-kbd">⌘K</kbd>
+        </button>
+
+        <!-- Son ambiant optionnel -->
+        <button id="btn-sound" class="hud-pill hud-icon-btn" type="button" aria-label="Activer ou couper le son" title="Ambiance sonore et retours tactiles">
+          <svg id="icon-sound-off" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M11 5 6 9H2v6h4l5 4V5Z" />
+            <line x1="22" y1="9" x2="16" y2="15" />
+            <line x1="16" y1="9" x2="22" y2="15" />
+          </svg>
+          <svg id="icon-sound-on" class="hidden" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M11 5 6 9H2v6h4l5 4V5Z" />
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+          </svg>
+        </button>
+
+        <!-- Mode Immersion 1re personne -->
+        <button id="btn-immersion" class="hud-pill hud-icon-btn" type="button" aria-label="Mode Immersion" title="Mode Immersion caméra libre (Échap pour quitter)">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+          </svg>
+        </button>
+
+        <!-- Aide raccourcis -->
+        <button id="btn-help" class="hud-pill hud-icon-btn" type="button" aria-label="Aide à la navigation" title="Commandes et raccourcis">
+          ?
+        </button>
+      </div>
+    </header>
+
+    <!-- ================================================================
+         BANNIÈRE ÉDITORIALE D'ARRIVÉE EN SALLE (DISCRÈTE ET TEMPORAIRE)
+    ================================================================= -->
+    <div id="room-arrival-banner" class="room-arrival-banner hidden" aria-live="polite">
+      <div class="arrival-eyebrow" id="arrival-eyebrow">SALLE 01</div>
+      <div class="arrival-title" id="arrival-title">Introduction &amp; Enjeux</div>
+      <div class="arrival-subtitle" id="arrival-subtitle">Contexte, définitions fondatrices et problématique</div>
+    </div>
+
+    <!-- ================================================================
+         TOOLTIP CONTEXTUEL AU SURVOL 3D
+    ================================================================= -->
+    <div id="hover-tooltip" class="hover-tooltip hidden" role="status" aria-live="polite">
+      <div class="hover-top-row">
+        <span id="hover-dot" class="hover-dot"></span>
+        <span id="hover-label" class="hover-label"></span>
+      </div>
+      <div id="hover-sublabel" class="hover-sublabel"></div>
+    </div>
+
+    <!-- ================================================================
+         BARRE CURATORIALE DE VISITE GUIDÉE (FLOTTANTE EN BAS)
+    ================================================================= -->
+    <div id="tour-bar" class="tour-bar hidden" role="region" aria-label="Contrôles de la visite guidée">
+      <div class="tour-info">
+        <span class="tour-step-badge" id="tour-step-badge">VISITE GUIDÉE · 1 / 7</span>
+        <strong class="tour-step-title" id="tour-step-title">Hall Central — Présentation du cours</strong>
+      </div>
+      <div class="tour-controls">
+        <button id="btn-tour-prev" class="tour-btn" type="button" title="Étape précédente">←</button>
+        <button id="btn-tour-open-card" class="tour-btn tour-btn-accent" type="button">Lire la fiche</button>
+        <button id="btn-tour-next" class="tour-btn" type="button" title="Étape suivante">Suivant →</button>
+        <button id="btn-tour-exit" class="tour-btn tour-btn-close" type="button" title="Quitter la visite guidée">×</button>
+      </div>
+    </div>
+
+    <!-- Dock rapide des salles (bas gauche) -->
+    <nav id="room-dock" class="room-dock hidden" aria-label="Navigation rapide par salle"></nav>
+
+    <!-- Mini-plan architectural interactif avec points d'œuvres (bas droite) -->
+    <aside id="minimap-widget" class="minimap-widget hidden" aria-label="Mini-plan interactif du musée">
+      <div class="minimap-header">
+        <span>Plan interactif</span>
+        <button id="btn-toggle-minimap" class="minimap-toggle" type="button" title="Réduire / agrandir le plan">
+          −
+        </button>
+      </div>
+      <div id="minimap-body" class="minimap-body">
+        <svg id="minimap-svg" viewBox="-12 -18.5 33 37" class="minimap-svg" role="img" aria-label="Plan architectural cliquable des 5 salles"></svg>
+        <div class="minimap-legend">
+          <span><i class="legend-dot visited"></i> Consultée</span>
+          <span><i class="legend-dot pending"></i> À découvrir</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Popover raccourcis -->
+    <div id="help-popover" class="help-popover hidden">
+      <div class="help-popover-header">
+        <strong>Commandes &amp; Raccourcis</strong>
+        <button id="btn-close-help" class="close-btn-sm" type="button" aria-label="Fermer">×</button>
+      </div>
+      <ul class="help-list">
+        <li><kbd>Z Q S D</kbd> ou <kbd>↑ ↓ ← →</kbd> — Marcher librement (<kbd>Maj</kbd> pour accélérer)</li>
+        <li><strong>Cliquer-glisser</strong> — Regarder autour &nbsp;·&nbsp; <strong>Molette</strong> — Avancer / reculer</li>
+        <li><strong>Cliquer au sol / portail / œuvre</strong> — Se déplacer ou ouvrir la fiche</li>
+        <li><kbd>0</kbd> à <kbd>5</kbd> — Rejoindre directement le Hall central ou une salle</li>
+        <li><kbd>L</kbd> — Changer d'ambiance lumineuse (Jour · Vernissage · Nocturne)</li>
+        <li><kbd>G</kbd> — Visite guidée &nbsp;·&nbsp; <kbd>⌘K</kbd> ou <kbd>M</kbd> — Plan &amp; Recherche</li>
+        <li><kbd>←</kbd> <kbd>→</kbd> — Feuilleter les œuvres dans une fiche &nbsp;·&nbsp; <kbd>Échap</kbd> — Fermer</li>
+      </ul>
+      <div class="help-quality-row">
+        <span>Qualité graphique</span>
+        <div class="quality-toggle" role="group" aria-label="Mode de rendu">
+          <button type="button" class="quality-btn active" data-quality="fluid">Fluide (60+ FPS)</button>
+          <button type="button" class="quality-btn" data-quality="ultra">Ultra (GTAO)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================================================================
+         FICHE DÉTAILLÉE ÉDITORIALE (TIROIR MAGAZINE DROIT)
+    ================================================================= -->
+    <aside id="exhibit-drawer" class="exhibit-drawer hidden" aria-label="Fiche détaillée">
+      <div class="drawer-accent-bar" id="drawer-accent-bar"></div>
+      <div class="drawer-header">
+        <div class="drawer-breadcrumb">
+          <span class="drawer-room-dot" id="drawer-room-dot"></span>
+          <span id="drawer-room-label">Salle 01 · Introduction</span>
+        </div>
+        <div class="drawer-header-actions">
+          <button id="btn-expand-drawer" class="drawer-icon-action" type="button" title="Agrandir / réduire l'espace de lecture">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="15 3 21 3 21 9" />
+              <polyline points="9 21 3 21 3 15" />
+              <line x1="21" y1="3" x2="14" y2="10" />
+              <line x1="3" y1="21" x2="10" y2="14" />
+            </svg>
+            <span id="expand-drawer-label">Agrandir</span>
+          </button>
+          <button id="btn-copy-link" class="drawer-icon-action" type="button" title="Copier le lien direct vers cette fiche">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+              <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+            </svg>
+            <span id="copy-link-label">Lien</span>
+          </button>
+          <button id="btn-close-drawer" class="close-btn" type="button" aria-label="Fermer la fiche">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Accès rapide aux rubriques de la salle active (Déroulé, Synthèse, Mon regard, Photos) -->
+      <div id="drawer-room-tabs" class="drawer-room-tabs"></div>
+
+      <div id="drawer-content" class="drawer-content"></div>
+
+      <div class="drawer-footer">
+        <button id="btn-prev-exhibit" class="drawer-nav-btn" type="button">← Précédente</button>
+        <span id="drawer-counter" class="drawer-counter">1 / 4</span>
+        <button id="btn-next-exhibit" class="drawer-nav-btn" type="button">Suivante →</button>
+      </div>
+    </aside>
+
+    <!-- ================================================================
+         MODALE PLAN ARCHITECTURAL COMPLET & RECHERCHE INSTANTANÉE
+    ================================================================= -->
+    <div id="directory-modal" class="directory-modal hidden" role="dialog" aria-modal="true" aria-label="Plan et recherche du musée">
+      <div class="directory-backdrop" id="directory-backdrop"></div>
+      <div class="directory-panel">
+        <div class="directory-header">
+          <div>
+            <div class="directory-eyebrow">PLAN ARCHITECTURAL &amp; CATALOGUE</div>
+            <h2 class="directory-title" id="directory-course-title">Explorer les 6 salles thématiques</h2>
+          </div>
+          <button id="btn-close-directory" class="close-btn" type="button" aria-label="Fermer le plan">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="directory-toolbar">
+          <div class="search-box">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8" />
+              <path d="m21 21-4.3-4.3" />
+            </svg>
+            <input
+              id="directory-search"
+              type="search"
+              placeholder="Rechercher une notion, une salle, un mot-clé…"
+              autocomplete="off"
+            />
+          </div>
+          <div class="directory-progress-summary" id="directory-progress-summary">0 / 25 fiches explorées</div>
+        </div>
+
+        <div class="directory-body">
+          <div id="directory-grid" class="directory-grid"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Lightbox zoom photo plein écran navigable (galerie du Préau & futures photos) -->
+    <div id="image-lightbox" class="image-lightbox hidden" role="dialog" aria-modal="true" aria-label="Aperçu photo plein écran">
+      <button id="btn-lightbox-prev" class="lightbox-nav lightbox-prev hidden" type="button" aria-label="Photo précédente">←</button>
+      <figure class="lightbox-figure">
+        <img id="lightbox-img" src="" alt="" />
+        <figcaption class="lightbox-caption">
+          <strong id="lightbox-title"></strong>
+          <span id="lightbox-desc"></span>
+        </figcaption>
+      </figure>
+      <button id="btn-lightbox-next" class="lightbox-nav lightbox-next hidden" type="button" aria-label="Photo suivante">→</button>
+      <button id="btn-close-lightbox" class="close-btn lightbox-close" type="button" aria-label="Fermer l'aperçu">×</button>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
