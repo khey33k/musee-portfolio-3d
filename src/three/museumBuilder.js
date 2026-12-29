@@ -21,10 +21,11 @@ import {
   createOakWoodTextures,
   createOliveLeafTextures,
   createPlasterWallTextures,
-  createSunbeamTexture,
   createTravertineFloorTextures,
+  createVarnishClearcoatNormalMap,
   createWoodFloorTextures,
 } from './textures.js';
+import { buildVolumetricCone, createVolumetricBeamMaterial } from './volumetricLight.js';
 
 export const MUSEUM_LAYOUT = {
   eyeHeight: 1.68,
@@ -70,8 +71,10 @@ export const LIGHTING_MOODS = {
     ledEmissive: new THREE.Color('#FFEED0'),
     ledEmissiveInt: 1.25,
     washOpacity: 0.56,
-    sunbeamOpacity: 0.22,
-    sunbeamColor: new THREE.Color('#FFF6E5'),
+    volSunColor: new THREE.Color('#FFF5DF'),
+    volSunOpacity: 0.14,
+    volSpotColor: new THREE.Color('#FFF2D4'),
+    volSpotOpacity: 0.085,
     particleColor: new THREE.Color('#FFF4DA'),
     particleOpacity: 0.36,
     reflectorColor: new THREE.Color('#9E988E'),
@@ -100,8 +103,10 @@ export const LIGHTING_MOODS = {
     ledEmissive: new THREE.Color('#FFD28E'),
     ledEmissiveInt: 1.85,
     washOpacity: 0.82,
-    sunbeamOpacity: 0.42,
-    sunbeamColor: new THREE.Color('#FFD292'),
+    volSunColor: new THREE.Color('#FFBE6B'),
+    volSunOpacity: 0.22,
+    volSpotColor: new THREE.Color('#FFD088'),
+    volSpotOpacity: 0.145,
     particleColor: new THREE.Color('#FFE0A8'),
     particleOpacity: 0.48,
     reflectorColor: new THREE.Color('#968876'),
@@ -130,8 +135,10 @@ export const LIGHTING_MOODS = {
     ledEmissive: new THREE.Color('#FFC878'),
     ledEmissiveInt: 2.55,
     washOpacity: 0.96,
-    sunbeamOpacity: 0.0,
-    sunbeamColor: new THREE.Color('#8FAEE0'),
+    volSunColor: new THREE.Color('#7EA6E6'),
+    volSunOpacity: 0.095,
+    volSpotColor: new THREE.Color('#FFCA78'),
+    volSpotOpacity: 0.195,
     particleColor: new THREE.Color('#DCE8FF'),
     particleOpacity: 0.42,
     reflectorColor: new THREE.Color('#646E80'),
@@ -243,11 +250,14 @@ function buildSculpture(type, accentColor, sharedMats) {
 
   const ceramicMat = new THREE.MeshPhysicalMaterial({
     color: accentColor,
-    roughness: 0.22,
-    metalness: 0.08,
-    clearcoat: 0.65,
-    clearcoatRoughness: 0.16,
+    roughness: 0.2,
+    metalness: 0.06,
+    clearcoat: 0.95,
+    clearcoatRoughness: 0.06,
+    ior: 1.54,
+    reflectivity: 0.8,
   });
+  sharedMats.registerVarnish?.(ceramicMat);
   const { marbleMat, brassMat, bronzeMat } = sharedMats;
 
   switch (type) {
@@ -681,9 +691,16 @@ export function buildMuseum(scene, renderer, { hdrEnvs = null, pixelRatio = 1 } 
   const lightWashMats = [];
   const coveLightMats = [];
   const ledStripMats = [];
-  const sunbeamMats = [];
+  const varnishedMaterials = [];
 
-  // --- Textures PBR haute définition + Normal Maps + Alpha Maps + Emissive Map ---
+  function registerVarnish(mat) {
+    if (mat && typeof mat.clearcoat === 'number') {
+      varnishedMaterials.push({ mat, baseClearcoat: mat.clearcoat });
+    }
+    return mat;
+  }
+
+  // --- Textures PBR haute définition + Normal Maps + Alpha Maps + Emissive + Clearcoat Varnish ---
   const plaster = createPlasterWallTextures();
   const travertine = createTravertineFloorTextures(6, 5);
   const woodFloor = createWoodFloorTextures(3.5, 3.5);
@@ -695,11 +712,11 @@ export function buildMuseum(scene, renderer, { hdrEnvs = null, pixelRatio = 1 } 
   const oliveLeaf = createOliveLeafTextures();
   const moucharabiehAlpha = createMoucharabiehAlphaMap();
   const emissiveCoveTex = createEmissiveCoveTexture();
+  const varnishNormalMap = createVarnishClearcoatNormalMap();
   const shadowTex = createContactShadowTexture();
   const edgeAOTex = createEdgeAOTexture();
   const frameShadowTex = createFrameDropShadowTexture();
   const lightWashTex = createLightWashTexture();
-  const sunbeamTex = createSunbeamTexture();
 
   // --- Matériaux PBR réalistes ---
   const wallMat = new THREE.MeshStandardMaterial({
@@ -729,30 +746,41 @@ export function buildMuseum(scene, renderer, { hdrEnvs = null, pixelRatio = 1 } 
     envMapIntensity: 0.35,
   });
 
-  const oakMat = new THREE.MeshStandardMaterial({
-    color: '#E6D6C2',
-    map: oakTex.map,
-    normalMap: oakTex.normalMap,
-    normalScale: new THREE.Vector2(0.4, 0.4),
-    roughness: 0.48,
-    metalness: 0.04,
-    envMapIntensity: 0.75,
-  });
+  // Chêne massif verni satiné (couche Clearcoat PBR + micro-relief du fil sous le vernis)
+  const oakMat = registerVarnish(
+    new THREE.MeshPhysicalMaterial({
+      color: '#E6D6C2',
+      map: oakTex.map,
+      normalMap: oakTex.normalMap,
+      normalScale: new THREE.Vector2(0.4, 0.4),
+      roughness: 0.42,
+      metalness: 0.04,
+      clearcoat: 0.65,
+      clearcoatRoughness: 0.16,
+      clearcoatNormalMap: oakTex.normalMap,
+      clearcoatNormalScale: new THREE.Vector2(0.22, 0.22),
+      ior: 1.52,
+      envMapIntensity: 0.9,
+    })
+  );
 
   const shadowGapMat = new THREE.MeshStandardMaterial({
     color: '#25221E',
     roughness: 0.92,
   });
 
-  const leatherMat = new THREE.MeshPhysicalMaterial({
-    map: leatherTex.map,
-    normalMap: leatherTex.normalMap,
-    normalScale: new THREE.Vector2(0.7, 0.7),
-    roughness: 0.44,
-    metalness: 0.02,
-    clearcoat: 0.16,
-    clearcoatRoughness: 0.38,
-  });
+  // Cuir sellier ciré (Clearcoat patiné)
+  const leatherMat = registerVarnish(
+    new THREE.MeshPhysicalMaterial({
+      map: leatherTex.map,
+      normalMap: leatherTex.normalMap,
+      normalScale: new THREE.Vector2(0.7, 0.7),
+      roughness: 0.4,
+      metalness: 0.02,
+      clearcoat: 0.34,
+      clearcoatRoughness: 0.26,
+    })
+  );
 
   const darkMetalMat = new THREE.MeshStandardMaterial({
     color: '#1E1D1B',
@@ -775,13 +803,20 @@ export function buildMuseum(scene, renderer, { hdrEnvs = null, pixelRatio = 1 } 
     metalness: 0.8,
   });
 
-  const marbleMat = new THREE.MeshPhysicalMaterial({
-    map: marbleTex,
-    roughness: 0.18,
-    metalness: 0.02,
-    clearcoat: 0.55,
-    clearcoatRoughness: 0.14,
-  });
+  // Marbre de Carrare poli verni (Clearcoat brillant haute définition)
+  const marbleMat = registerVarnish(
+    new THREE.MeshPhysicalMaterial({
+      map: marbleTex,
+      roughness: 0.16,
+      metalness: 0.02,
+      clearcoat: 0.88,
+      clearcoatRoughness: 0.08,
+      clearcoatNormalMap: varnishNormalMap,
+      clearcoatNormalScale: new THREE.Vector2(0.08, 0.08),
+      ior: 1.56,
+      envMapIntensity: 1.25,
+    })
+  );
 
   const limestoneMat = new THREE.MeshStandardMaterial({
     color: '#ECE8E0',
@@ -883,7 +918,7 @@ export function buildMuseum(scene, renderer, { hdrEnvs = null, pixelRatio = 1 } 
     roughness: 0.2,
   });
 
-  const sharedSculptureMats = { marbleMat, brassMat, bronzeMat };
+  const sharedSculptureMats = { marbleMat, brassMat, bronzeMat, registerVarnish };
   const sharedTreeAssets = { potMat, brassMat, barkMat, leafGeo, leafMat, shadowTex };
 
   function addSolidBox(x1, x2, y1, y2, z1, z2, mat = wallMat, collide = true, castShadow = false) {
@@ -1021,18 +1056,24 @@ export function buildMuseum(scene, renderer, { hdrEnvs = null, pixelRatio = 1 } 
   atriumReflector.userData.noAO = true;
   root.add(atriumReflector);
 
-  // Sol travertin adouci PBR semi-translucide (70 % pierre veinée + 30 % réflexion planaire)
-  const atriumFloorMat = new THREE.MeshStandardMaterial({
-    map: travertine.map,
-    roughnessMap: travertine.roughnessMap,
-    normalMap: travertine.normalMap,
-    normalScale: new THREE.Vector2(0.45, 0.45),
-    roughness: 0.36,
-    metalness: 0.08,
-    envMapIntensity: 1.12,
-    transparent: true,
-    opacity: 0.72,
-  });
+  // Sol travertin adouci PBR verni (Clearcoat + 72 % pierre veinée + 28 % réflexion planaire)
+  const atriumFloorMat = registerVarnish(
+    new THREE.MeshPhysicalMaterial({
+      map: travertine.map,
+      roughnessMap: travertine.roughnessMap,
+      normalMap: travertine.normalMap,
+      normalScale: new THREE.Vector2(0.45, 0.45),
+      roughness: 0.36,
+      metalness: 0.06,
+      clearcoat: 0.7,
+      clearcoatRoughness: 0.14,
+      clearcoatNormalMap: travertine.normalMap,
+      clearcoatNormalScale: new THREE.Vector2(0.18, 0.18),
+      envMapIntensity: 1.15,
+      transparent: true,
+      opacity: 0.72,
+    })
+  );
   const atriumFloor = new THREE.Mesh(
     new THREE.PlaneGeometry(A.maxX - A.minX, A.maxZ - A.minZ),
     atriumFloorMat
@@ -1150,28 +1191,92 @@ export function buildMuseum(scene, renderer, { hdrEnvs = null, pixelRatio = 1 } 
   crossBeam2.position.z = 1.6;
   root.add(crossBeam1, crossBeam2);
 
-  // Rayons lumineux très subtils tombant de la verrière
+  // ============================================================================
+  // LUMIÈRE VOLUMÉTRIQUE 3D (Shader GLSL Tyndall / Mie : verrière + spots muséaux)
+  // ============================================================================
+  const volumetricGroup = new THREE.Group();
+  root.add(volumetricGroup);
+
+  const volSunMat = createVolumetricBeamMaterial({
+    color: LIGHTING_MOODS.day.volSunColor,
+    opacity: LIGHTING_MOODS.day.volSunOpacity,
+    edgePower: 2.05,
+    noiseScale: 0.48,
+    rayFreq: 5.0,
+    lightDir: LIGHTING_MOODS.day.sunPos.clone().negate().normalize(),
+  });
+
+  const volSpotMat = createVolumetricBeamMaterial({
+    color: LIGHTING_MOODS.day.volSpotColor,
+    opacity: LIGHTING_MOODS.day.volSpotOpacity,
+    edgePower: 2.35,
+    noiseScale: 0.75,
+    rayFreq: 4.0,
+    lightDir: new THREE.Vector3(0, -1, 0),
+  });
+
+  animatedObjects.push((t) => {
+    volSunMat.uniforms.uTime.value = t;
+    volSpotMat.uniforms.uTime.value = t;
+  });
+
+  // 3 colonnes de lumière solaire / lunaire volumétrique obliques traversant la verrière
   [
-    [-2.4, -0.6, 0.12],
-    [0.0, 0.2, 0.08],
-    [2.4, -0.4, 0.1],
-  ].forEach(([bx, bz, tilt]) => {
-    const bMat = new THREE.MeshBasicMaterial({
-      map: sunbeamTex,
-      color: LIGHTING_MOODS.day.sunbeamColor.clone(),
-      transparent: true,
-      opacity: LIGHTING_MOODS.day.sunbeamOpacity,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-      side: THREE.DoubleSide,
-    });
-    sunbeamMats.push(bMat);
-    const shaft = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 5.8), bMat);
-    shaft.userData.noAO = true;
-    shaft.position.set(bx, 2.85, bz);
-    shaft.rotation.z = tilt;
-    shaft.rotation.y = 0.25;
-    root.add(shaft);
+    {
+      top: new THREE.Vector3(-2.4, AH + 0.25, -1.6),
+      bot: new THREE.Vector3(-3.9, 0.08, -0.15),
+      rTop: 0.85,
+      rBot: 1.75,
+    },
+    {
+      top: new THREE.Vector3(0.45, AH + 0.25, -0.65),
+      bot: new THREE.Vector3(-0.65, 0.08, 0.65),
+      rTop: 0.96,
+      rBot: 2.05,
+    },
+    {
+      top: new THREE.Vector3(3.15, AH + 0.25, -1.25),
+      bot: new THREE.Vector3(1.85, 0.08, 0.25),
+      rTop: 0.82,
+      rBot: 1.65,
+    },
+  ].forEach((b) => {
+    volumetricGroup.add(
+      buildVolumetricCone({
+        topPos: b.top,
+        bottomPos: b.bot,
+        topRadius: b.rTop,
+        bottomRadius: b.rBot,
+        radialSegments: 36,
+        material: volSunMat,
+      })
+    );
+  });
+
+  // Projecteur zénithal volumétrique focalisé sur la sculpture centrale de l'Atrium
+  volumetricGroup.add(
+    buildVolumetricCone({
+      topPos: new THREE.Vector3(0, AH + 0.12, 0),
+      bottomPos: new THREE.Vector3(0, 0.82, 0),
+      topRadius: 0.18,
+      bottomRadius: 1.52,
+      radialSegments: 36,
+      material: volSpotMat,
+    })
+  );
+
+  // 2 faisceaux volumétriques de spots d'accent sur les panneaux patrimoniaux Constantine (mur Ouest)
+  [-3.72, 3.92].forEach((wz) => {
+    volumetricGroup.add(
+      buildVolumetricCone({
+        topPos: new THREE.Vector3(-8.08, AH - 0.18, wz),
+        bottomPos: new THREE.Vector3(-8.76, 0.95, wz),
+        topRadius: 0.08,
+        bottomRadius: 1.05,
+        radialSegments: 28,
+        material: volSpotMat,
+      })
+    );
   });
 
   // Murs périphériques de l'Atrium
@@ -1657,14 +1762,20 @@ export function buildMuseum(scene, renderer, { hdrEnvs = null, pixelRatio = 1 } 
     const itemTitle = isPhotoFrame ? photoMeta.title : exhibit.title;
     const itemCategory = isPhotoFrame ? photoMeta.category : exhibit.category;
 
-    const canvasMesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(width, height),
-      new THREE.MeshStandardMaterial({
+    // Toile / tirage d'art protégé par un vernis muséal satiné (Clearcoat + micro-normales)
+    const canvasMat = registerVarnish(
+      new THREE.MeshPhysicalMaterial({
         map: artworkTex,
-        roughness: 0.62,
+        roughness: 0.48,
         metalness: 0.01,
+        clearcoat: 0.86,
+        clearcoatRoughness: 0.14,
+        clearcoatNormalMap: varnishNormalMap,
+        clearcoatNormalScale: new THREE.Vector2(0.14, 0.14),
+        ior: 1.5,
       })
     );
+    const canvasMesh = new THREE.Mesh(new THREE.PlaneGeometry(width, height), canvasMat);
     canvasMesh.position.z = frameDepth * 0.58;
     canvasMesh.userData = {
       interactType: 'exhibit',
@@ -1805,19 +1916,24 @@ export function buildMuseum(scene, renderer, { hdrEnvs = null, pixelRatio = 1 } 
     const cx = (spec.minX + spec.maxX) / 2;
     const cz = (spec.minZ + spec.maxZ) / 2;
 
-    // Parquet chêne européen huilé optimisé (StandardMaterial + NormalMap + EnvMap = 60+ FPS constants)
-    const roomFloor = new THREE.Mesh(
-      new THREE.PlaneGeometry(w, d),
-      new THREE.MeshStandardMaterial({
+    // Parquet chêne européen vitrifié verni (MeshPhysicalMaterial + Clearcoat + NormalMap)
+    const roomFloorMat = registerVarnish(
+      new THREE.MeshPhysicalMaterial({
         map: woodFloor.map,
         roughnessMap: woodFloor.roughnessMap,
         normalMap: woodFloor.normalMap,
         normalScale: new THREE.Vector2(0.55, 0.55),
-        roughness: 0.46,
-        metalness: 0.05,
-        envMapIntensity: 0.88,
+        roughness: 0.42,
+        metalness: 0.04,
+        clearcoat: 0.78,
+        clearcoatRoughness: 0.15,
+        clearcoatNormalMap: woodFloor.normalMap,
+        clearcoatNormalScale: new THREE.Vector2(0.24, 0.24),
+        ior: 1.52,
+        envMapIntensity: 1.0,
       })
     );
+    const roomFloor = new THREE.Mesh(new THREE.PlaneGeometry(w, d), roomFloorMat);
     roomFloor.rotation.x = -Math.PI / 2;
     roomFloor.position.set(cx, 0, cz);
     roomFloor.receiveShadow = true;
@@ -2158,6 +2274,18 @@ export function buildMuseum(scene, renderer, { hdrEnvs = null, pixelRatio = 1 } 
       approachDir,
     });
 
+    // Faisceau volumétrique de projecteur muséal sur la vitrine centrale de la salle
+    volumetricGroup.add(
+      buildVolumetricCone({
+        topPos: new THREE.Vector3(cx, RH - 0.04, cz),
+        bottomPos: new THREE.Vector3(cx, 0.88, cz),
+        topRadius: 0.12,
+        bottomRadius: 1.24,
+        radialSegments: 28,
+        material: volSpotMat,
+      })
+    );
+
     // Occlusion ambiante architecturale précalculée dans la salle (angles + plafond)
     addRoomBakedAO(spec.minX, spec.maxX, spec.minZ, spec.maxZ, RH, false);
 
@@ -2254,10 +2382,13 @@ export function buildMuseum(scene, renderer, { hdrEnvs = null, pixelRatio = 1 } 
     lightWashMats.forEach((wm) => {
       wm.opacity += (m.washOpacity - wm.opacity) * t;
     });
-    sunbeamMats.forEach((sm) => {
-      sm.color.lerp(m.sunbeamColor, t);
-      sm.opacity += (m.sunbeamOpacity - sm.opacity) * t;
-    });
+
+    volSunMat.uniforms.uColor.value.lerp(m.volSunColor, t);
+    volSunMat.uniforms.uOpacity.value += (m.volSunOpacity - volSunMat.uniforms.uOpacity.value) * t;
+    volSunMat.uniforms.uLightDir.value.lerp(m.sunPos.clone().negate().normalize(), t).normalize();
+
+    volSpotMat.uniforms.uColor.value.lerp(m.volSpotColor, t);
+    volSpotMat.uniforms.uOpacity.value += (m.volSpotOpacity - volSpotMat.uniforms.uOpacity.value) * t;
 
     gpuParticles.material.uniforms.uColor.value.lerp(m.particleColor, t);
     gpuParticles.material.uniforms.uOpacity.value +=
@@ -2279,6 +2410,17 @@ export function buildMuseum(scene, renderer, { hdrEnvs = null, pixelRatio = 1 } 
     gpuParticles.setVisible(enabled);
   }
 
+  function setVolumetricLight(enabled) {
+    volumetricGroup.visible = enabled;
+  }
+
+  function setVarnish(enabled) {
+    for (let i = 0; i < varnishedMaterials.length; i++) {
+      const entry = varnishedMaterials[i];
+      entry.mat.clearcoat = enabled ? entry.baseClearcoat : 0.0;
+    }
+  }
+
   return {
     root,
     colliders,
@@ -2292,5 +2434,7 @@ export function buildMuseum(scene, renderer, { hdrEnvs = null, pixelRatio = 1 } 
     updateLighting,
     setPlanarReflection,
     setGPUParticles,
+    setVolumetricLight,
+    setVarnish,
   };
 }

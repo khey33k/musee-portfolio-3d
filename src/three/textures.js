@@ -856,6 +856,37 @@ export function createEmissiveCoveTexture() {
 }
 
 /**
+ * Carte de micro-normales pour vernis muséal satiné (clearcoatNormalMap) :
+ * reproduit le léger relief de touche / trame vernie sous les projecteurs ERCO.
+ */
+export function createVarnishClearcoatNormalMap() {
+  const size = 256;
+  const heightCanvas = document.createElement('canvas');
+  heightCanvas.width = size;
+  heightCanvas.height = size;
+  const hctx = heightCanvas.getContext('2d');
+  const fbm = makeValueNoise(1447);
+  const img = hctx.createImageData(size, size);
+
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const brush = fbm(x * 0.045, y * 0.14, 3);
+      const ripple = fbm(x * 0.018, y * 0.018, 2);
+      const v = Math.min(255, Math.max(0, Math.round(128 + (brush - 0.5) * 44 + (ripple - 0.5) * 32)));
+      const idx = (y * size + x) * 4;
+      img.data[idx] = v;
+      img.data[idx + 1] = v;
+      img.data[idx + 2] = v;
+      img.data[idx + 3] = 255;
+    }
+  }
+  hctx.putImageData(img, 0, 0);
+
+  const normalCanvas = heightToNormalCanvas(heightCanvas, 1.35);
+  return finalizeTexture(normalCanvas, { repeatX: 2, repeatY: 2, srgb: false, anisotropy: 6 });
+}
+
+/**
  * Ciel réaliste visible au-dessus de la verrière de l'Atrium (nuages doux).
  */
 export function createSkylightSkyTexture(variant = 'day') {

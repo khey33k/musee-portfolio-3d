@@ -13,15 +13,28 @@ const MOOD_ORDER = ['day', 'golden', 'night'];
  *  - Modale Plan & Recherche instantanée (⌘K / M)
  */
 export class MuseumUI {
-  constructor({ museum, navigator, soundscape, onQualityChange, onToggleReflection, onToggleParticles }) {
+  constructor({
+    museum,
+    navigator,
+    soundscape,
+    onQualityChange,
+    onToggleReflection,
+    onToggleParticles,
+    onToggleVolumetric,
+    onToggleVarnish,
+  }) {
     this.museum = museum;
     this.navigator = navigator;
     this.soundscape = soundscape;
     this.onQualityChange = onQualityChange || (() => {});
     this.onToggleReflection = onToggleReflection || (() => {});
     this.onToggleParticles = onToggleParticles || (() => {});
+    this.onToggleVolumetric = onToggleVolumetric || (() => {});
+    this.onToggleVarnish = onToggleVarnish || (() => {});
     this.reflectionEnabled = true;
     this.particlesEnabled = true;
+    this.volumetricEnabled = true;
+    this.varnishEnabled = true;
     this._lastMinimapPose = { x: NaN, z: NaN, yaw: NaN };
 
     this.allExhibits = getAllExhibits();
@@ -122,8 +135,12 @@ export class MuseumUI {
       btnCloseHelp: document.getElementById('btn-close-help'),
       btnToggleReflection: document.getElementById('btn-toggle-reflection'),
       btnToggleParticles: document.getElementById('btn-toggle-particles'),
+      btnToggleVolumetric: document.getElementById('btn-toggle-volumetric'),
+      btnToggleVarnish: document.getElementById('btn-toggle-varnish'),
       chipReflection: document.getElementById('chip-reflection'),
       chipParticles: document.getElementById('chip-particles'),
+      chipVolumetric: document.getElementById('chip-volumetric'),
+      chipVarnish: document.getElementById('chip-varnish'),
 
       drawer: document.getElementById('exhibit-drawer'),
       drawerAccentBar: document.getElementById('drawer-accent-bar'),
@@ -546,6 +563,26 @@ export class MuseumUI {
         this.el.btnToggleParticles.setAttribute('aria-pressed', String(this.particlesEnabled));
         this.el.chipParticles?.classList.toggle('off', !this.particlesEnabled);
         this.onToggleParticles(this.particlesEnabled);
+      });
+    }
+
+    if (this.el.btnToggleVolumetric) {
+      this.el.btnToggleVolumetric.addEventListener('click', () => {
+        this.volumetricEnabled = !this.volumetricEnabled;
+        this.el.btnToggleVolumetric.classList.toggle('active', this.volumetricEnabled);
+        this.el.btnToggleVolumetric.setAttribute('aria-pressed', String(this.volumetricEnabled));
+        this.el.chipVolumetric?.classList.toggle('off', !this.volumetricEnabled);
+        this.onToggleVolumetric(this.volumetricEnabled);
+      });
+    }
+
+    if (this.el.btnToggleVarnish) {
+      this.el.btnToggleVarnish.addEventListener('click', () => {
+        this.varnishEnabled = !this.varnishEnabled;
+        this.el.btnToggleVarnish.classList.toggle('active', this.varnishEnabled);
+        this.el.btnToggleVarnish.setAttribute('aria-pressed', String(this.varnishEnabled));
+        this.el.chipVarnish?.classList.toggle('off', !this.varnishEnabled);
+        this.onToggleVarnish(this.varnishEnabled);
       });
     }
 

@@ -137,6 +137,8 @@ function init() {
     onQualityChange: setQualityMode,
     onToggleReflection: (on) => museum.setPlanarReflection(on),
     onToggleParticles: (on) => museum.setGPUParticles(on),
+    onToggleVolumetric: (on) => museum.setVolumetricLight(on),
+    onToggleVarnish: (on) => museum.setVarnish(on),
   });
   ui.handleInitialHash();
 
