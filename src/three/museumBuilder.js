@@ -1424,7 +1424,7 @@ export function buildMuseum(scene, renderer) {
       interactType: 'exhibit',
       exhibitId: data.id,
       label: `${data.number} · ${data.title}`,
-      sublabel: 'Cliquer pour examiner la pièce maîtresse',
+      sublabel: 'Cliquer pour ouvrir la fiche complète',
       accentColor,
       highlightMesh: hoverRing,
     };

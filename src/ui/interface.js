@@ -1,5 +1,4 @@
 import { ATRIUM_DATA, COURSE_META, getAllExhibits, ROOMS_DATA } from '../data/courseData.js';
-import { createExhibitPreviewDataUrl } from '../three/textures.js';
 
 const MOOD_ORDER = ['day', 'golden', 'night'];
 
@@ -23,7 +22,6 @@ export class MuseumUI {
 
     this.allExhibits = getAllExhibits();
     this.visitedIds = new Set();
-    this.previewCache = new Map();
     this.activeExhibitId = null;
     this.activeRoomId = 'atrium';
     this.currentMood = 'day';
@@ -808,17 +806,6 @@ export class MuseumUI {
     );
   }
 
-  _getExhibitPreviewUrl(exhibit) {
-    if (exhibit.imageUrl) return exhibit.imageUrl;
-    if (!this.previewCache.has(exhibit.id)) {
-      this.previewCache.set(
-        exhibit.id,
-        createExhibitPreviewDataUrl(exhibit, exhibit.accentColor)
-      );
-    }
-    return this.previewCache.get(exhibit.id);
-  }
-
   _estimateReadTime(d) {
     const text = [
       d.summary || '',
@@ -907,21 +894,18 @@ export class MuseumUI {
 
     this._buildDrawerRoomTabs(d.roomId, exhibitId);
 
-    const previewSrc = this._getExhibitPreviewUrl(d);
     const isCustomImg = Boolean(d.imageUrl);
 
     const parts = [];
+    if (isCustomImg) {
+      parts.push(`
+        <div class="drawer-hero-visual zoomable" id="drawer-hero-box">
+          <img src="${d.imageUrl}" alt="${d.title}" />
+          <span class="drawer-hero-badge">Agrandir la photo ↗</span>
+        </div>
+      `);
+    }
     parts.push(`
-      <div class="drawer-hero-visual ${isCustomImg ? 'zoomable' : ''}" id="drawer-hero-box">
-        <img src="${previewSrc}" alt="${d.title}" />
-        <span class="drawer-hero-badge">${
-          isCustomImg
-            ? 'Agrandir la photo ↗'
-            : d.kind === 'centerpiece'
-              ? 'Pièce maîtresse 3D'
-              : 'Panneau de salle'
-        }</span>
-      </div>
       <div class="drawer-meta-row">
         <span class="drawer-num" style="color:${d.accentColor}">${d.number}</span>
         <span class="drawer-cat-pill">${d.category}</span>
@@ -1058,7 +1042,7 @@ export class MuseumUI {
           );
           this._openLightbox(d.gallery, foundIdx);
         } else {
-          this._openLightbox([{ url: previewSrc, title: d.title, caption: d.summary || '' }], 0);
+          this._openLightbox([{ url: d.imageUrl, title: d.title, caption: d.summary || '' }], 0);
         }
       });
     }
