@@ -915,15 +915,17 @@ export function createDoorSignTexture({ number, title, subtitle, accentColor }) 
   ctx.lineTo(176, h - 46);
   ctx.stroke();
 
+  const titleUpper = title.toUpperCase();
+  const titleFontSize = titleUpper.length > 28 ? 36 : titleUpper.length > 22 ? 40 : 44;
   ctx.fillStyle = '#141311';
-  ctx.font = '700 45px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+  ctx.font = `700 ${titleFontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
   ctx.textBaseline = 'alphabetic';
-  ctx.fillText(title.toUpperCase(), 212, 104);
+  ctx.fillText(titleUpper, 212, 104, w - 305);
 
   ctx.fillStyle = '#4F4A43';
-  ctx.font = '500 26px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+  ctx.font = '500 25px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
   const truncatedSub = subtitle.length > 54 ? subtitle.slice(0, 53) + '…' : subtitle;
-  ctx.fillText(truncatedSub, 212, 154);
+  ctx.fillText(truncatedSub, 212, 154, w - 305);
 
   ctx.fillStyle = accentColor;
   ctx.font = '400 44px -apple-system, sans-serif';
@@ -1097,8 +1099,8 @@ export function createCartelTexture({ number, category, title, accentColor }) {
   ctx.fillRect(28, 28, 46, 6);
 
   ctx.fillStyle = accentColor;
-  ctx.font = '700 23px -apple-system, sans-serif';
-  ctx.fillText(`${number} · ${category.toUpperCase()}`, 28, 72);
+  ctx.font = '700 21px -apple-system, sans-serif';
+  ctx.fillText(`${number} · ${category.toUpperCase()}`, 28, 72, w - 56);
 
   ctx.fillStyle = '#1D1C1A';
   ctx.font = '600 34px Georgia, serif';

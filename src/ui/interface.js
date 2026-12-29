@@ -162,8 +162,8 @@ export class MuseumUI {
     }
     this.el.welcomeLead.textContent = COURSE_META.welcomeLead;
     this.el.welcomeNote.textContent = COURSE_META.visitNote;
-    this.el.hudCourseTitle.textContent = 'Portfolio · Najwa Ghorab';
-    this.el.directoryCourseTitle.textContent = 'Plan des 5 salles & Catalogue complet';
+    this.el.hudCourseTitle.textContent = 'Najwa Ghorab · SI 2.7';
+    this.el.directoryCourseTitle.textContent = 'Plan des salles & Catalogue (5 séances + Salle finale)';
   }
 
   _buildWelcomeChapters() {
@@ -271,13 +271,14 @@ export class MuseumUI {
       svg.appendChild(label);
     });
 
-    // Ponts des 5 portails ouverts
+    // Ponts des 6 portails ouverts (5 séances + Salle finale)
     const doors = [
       [-6.1, -7.85, 3.2, 0.9],
       [2.9, -7.85, 3.2, 0.9],
       [-6.1, 6.95, 3.2, 0.9],
       [2.9, 6.95, 3.2, 0.9],
       [8.95, -1.7, 0.9, 3.4],
+      [-9.85, -1.7, 0.9, 3.4],
     ];
     doors.forEach(([x, y, w, h]) => {
       const bridge = document.createElementNS(svgNS, 'rect');
@@ -384,6 +385,8 @@ export class MuseumUI {
           ex.subtitle,
           ex.category,
           ex.summary,
+          ex.pedagogyLink || '',
+          ex.selfEvaluation || '',
           secText,
           ...(ex.tags || []),
         ]
@@ -596,7 +599,7 @@ export class MuseumUI {
       } else if (key === 'g') {
         if (this.tourActive) this.stopGuidedTour();
         else this.startGuidedTour(0);
-      } else if (key >= '0' && key <= '5') {
+      } else if (key >= '0' && key <= '6') {
         const idx = parseInt(key, 10);
         const targetId = idx === 0 ? 'atrium' : `salle-0${idx}`;
         this.stopGuidedTour();
@@ -819,6 +822,8 @@ export class MuseumUI {
   _estimateReadTime(d) {
     const text = [
       d.summary || '',
+      d.pedagogyLink || '',
+      d.selfEvaluation || '',
       ...(d.sections || []).map(
         (s) =>
           `${s.text || ''} ${(s.paragraphs || []).join(' ')} ${(s.bullets || []).join(' ')}`
@@ -954,7 +959,7 @@ export class MuseumUI {
       `);
     }
 
-    // Sections complètes (avec prise en charge intégrale de tous les paragraphes et listes)
+    // Sections complètes (avec badge de rubrique SI 2.7 lorsqu'applicable)
     if (Array.isArray(d.sections)) {
       d.sections.forEach((sec) => {
         const paragraphsHtml = Array.isArray(sec.paragraphs)
@@ -970,12 +975,43 @@ export class MuseumUI {
 
         parts.push(`
           <section class="drawer-section">
+            ${sec.rubric ? `<span class="drawer-rubric-pill">${sec.rubric}</span>` : ''}
             ${sec.heading ? `<h3>${sec.heading}</h3>` : ''}
             ${paragraphsHtml}
             ${bulletsHtml}
           </section>
         `);
       });
+    }
+
+    // Rubrique 4 : Lien avec l'ingénierie pédagogique (ou Projection en Salle finale)
+    if (d.pedagogyLink) {
+      const pedTitle =
+        d.roomId === 'salle-06'
+          ? 'Projection · Ce que je dois encore apprendre'
+          : '4 · Lien avec l’ingénierie pédagogique';
+      parts.push(`
+        <div class="drawer-callout drawer-callout-pedagogy">
+          <div class="drawer-callout-head">
+            <span>${pedTitle}</span>
+          </div>
+          <p>${d.pedagogyLink}</p>
+        </div>
+      `);
+    }
+
+    // Rubrique 5 : Mon auto-évaluation (ou Bilan en Salle finale)
+    if (d.selfEvaluation) {
+      const evalTitle =
+        d.roomId === 'salle-06' ? 'Bilan & Auto-évaluation' : '5 · Mon auto-évaluation';
+      parts.push(`
+        <div class="drawer-callout drawer-callout-eval">
+          <div class="drawer-callout-head">
+            <span>${evalTitle}</span>
+          </div>
+          <p>${d.selfEvaluation}</p>
+        </div>
+      `);
     }
 
     if (d.note) {

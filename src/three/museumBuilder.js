@@ -17,7 +17,6 @@ import {
   createOakWoodTextures,
   createOliveLeafTexture,
   createPlasterWallTextures,
-  createSectionHeaderTexture,
   createSkylightSkyTexture,
   createSunbeamTexture,
   createTravertineFloorTextures,
@@ -1002,13 +1001,14 @@ export function buildMuseum(scene, renderer) {
   innerBrassRing.userData.noAO = true;
   compassGroup.add(outerBrassRing, innerBrassRing);
 
-  // 5 lignes directionnelles en laiton pointant vers les 5 ailes ouvertes + mur patrimoine Ouest
+  // 6 lignes directionnelles en laiton pointant vers les 5 salles de séances + la Salle finale
   [
     [-4.5, -7],
     [4.5, -7],
     [9, 0],
     [4.5, 7],
     [-4.5, 7],
+    [-9, 0],
   ].forEach(([tx, tz]) => {
     const len = 1.75;
     const angle = Math.atan2(tx, tz);
@@ -1128,8 +1128,10 @@ export function buildMuseum(scene, renderer) {
   addSolidBox(9.0, 9.8, 0, AH, 1.8, 7.0);
   addSolidBox(9.0, 9.8, DH, AH, -1.8, 1.8, wallMat, false);
 
-  // Mur Ouest plein de l'Atrium : cimaise dédiée à « Mes découvertes à Constantine » (Palais Ahmed Bey & Musée Cirta)
-  addSolidBox(-9.8, -9.0, 0, AH, -7.0, 7.0);
+  // Mur Ouest de l'Atrium : portail vers la Salle finale (06) encadré par les deux panneaux Constantine
+  addSolidBox(-9.8, -9.0, 0, AH, -7.0, -1.8);
+  addSolidBox(-9.8, -9.0, 0, AH, 1.8, 7.0);
+  addSolidBox(-9.8, -9.0, DH, AH, -1.8, 1.8, wallMat, false);
 
   // Pilastres architecturaux
   [
@@ -1137,8 +1139,8 @@ export function buildMuseum(scene, renderer) {
     [2.58, -6.92, 0.26, 0.16],
     [-2.58, 6.92, 0.26, 0.16],
     [2.58, 6.92, 0.26, 0.16],
-    [-8.92, -5.45, 0.16, 0.26],
-    [-8.92, 5.45, 0.16, 0.26],
+    [-8.92, -2.05, 0.16, 0.26],
+    [-8.92, 2.05, 0.16, 0.26],
     [8.92, -2.05, 0.16, 0.26],
     [8.92, 2.05, 0.16, 0.26],
   ].forEach(([px, pz, pw, pd]) => {
@@ -1167,21 +1169,8 @@ export function buildMuseum(scene, renderer) {
   addAtriumBaseboard(7.6, 6.98, 2.75, true);
   addAtriumBaseboard(8.98, -4.4, 5.15, false);
   addAtriumBaseboard(8.98, 4.4, 5.15, false);
-  addAtriumBaseboard(-8.98, 0, 13.9, false);
-
-  // Titre mural « Mes découvertes à Constantine » sur la cimaise Ouest de l'Atrium
-  const constHeaderTex = createSectionHeaderTexture(
-    'Hall central · Patrimoine',
-    'Mes découvertes à Constantine',
-    ATRIUM_DATA.accentColor
-  );
-  const constHeaderMesh = new THREE.Mesh(
-    new THREE.PlaneGeometry(4.6, 0.72),
-    new THREE.MeshStandardMaterial({ map: constHeaderTex, roughness: 0.8 })
-  );
-  constHeaderMesh.position.set(-8.97, 3.62, 0);
-  constHeaderMesh.rotation.y = Math.PI / 2;
-  root.add(constHeaderMesh);
+  addAtriumBaseboard(-8.98, -4.4, 5.15, false);
+  addAtriumBaseboard(-8.98, 4.4, 5.15, false);
 
   // Panneaux typographiques montés en relief (1.8 cm devant le mur avec ombre portée)
   const bannerTex = createAtriumBannerTexture(COURSE_META);
@@ -1225,10 +1214,10 @@ export function buildMuseum(scene, renderer) {
 
   // 4 Oliviers botaniques réalistes aux 4 angles de l'Atrium
   [
-    [-7.65, -5.65],
-    [7.65, -5.65],
-    [-7.65, 5.65],
-    [7.65, 5.65],
+    [-7.95, -6.0],
+    [7.85, -5.85],
+    [-7.95, 6.0],
+    [7.85, 5.85],
   ].forEach(([px, pz], idx) => {
     root.add(buildBotanicalOliveTree(px, pz, idx, sharedTreeAssets));
     colliders.push({ minX: px - 0.56, maxX: px + 0.56, minZ: pz - 0.56, maxZ: pz + 0.56 });
@@ -1675,10 +1664,10 @@ export function buildMuseum(scene, renderer) {
     });
   }
 
-  // --- Deux grands panneaux patrimoniaux sur le mur Ouest de l'Atrium (Constantine) ---
+  // --- Deux grands panneaux patrimoniaux sur le mur Ouest de l'Atrium (encadrant le portail de la Salle finale) ---
   const atriumExhibitSlots = {
-    'west-north': { pos: new THREE.Vector3(-8.98, 2.02, -2.65), normal: new THREE.Vector3(1, 0, 0), w: 2.35, h: 1.66 },
-    'west-south': { pos: new THREE.Vector3(-8.98, 2.02, 2.65), normal: new THREE.Vector3(1, 0, 0), w: 2.35, h: 1.66 },
+    'west-north': { pos: new THREE.Vector3(-8.98, 2.02, -3.72), normal: new THREE.Vector3(1, 0, 0), w: 1.92, h: 1.4 },
+    'west-south': { pos: new THREE.Vector3(-8.98, 2.02, 3.92), normal: new THREE.Vector3(1, 0, 0), w: 1.92, h: 1.4 },
   };
   (ATRIUM_DATA.exhibits || []).forEach((ex) => {
     const sl = atriumExhibitSlots[ex.slot] || atriumExhibitSlots['west-north'];

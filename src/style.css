@@ -1362,13 +1362,80 @@ body.drawer-open .minimap-widget {
   margin-top: 20px;
 }
 
+.drawer-rubric-pill {
+  display: inline-block;
+  margin-bottom: 6px;
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  background: var(--surface-subtle);
+  color: var(--room-accent);
+  border: 1px solid var(--border-hairline);
+}
+
 .drawer-section h3 {
   margin: 0 0 8px;
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 700;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.11em;
   text-transform: uppercase;
   color: var(--ink-muted);
+}
+
+/* Encadrés dédiés aux rubriques 4 (Ingénierie pédagogique) et 5 (Auto-évaluation) */
+.drawer-callout {
+  margin-top: 20px;
+  padding: 15px 17px;
+  border-radius: 14px;
+  border: 1px solid var(--border-hairline);
+  background: var(--surface-card);
+}
+
+.drawer-callout-pedagogy {
+  border-left: 3.5px solid #4a6b6e;
+  background: linear-gradient(135deg, rgba(74, 107, 110, 0.07), var(--surface-card));
+}
+
+.drawer-callout-eval {
+  border-left: 3.5px solid #b68d40;
+  background: linear-gradient(135deg, rgba(182, 141, 64, 0.09), var(--surface-card));
+}
+
+.drawer-callout-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 10.8px;
+  font-weight: 700;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+}
+
+.drawer-callout-pedagogy .drawer-callout-head {
+  color: #4a6b6e;
+}
+
+.drawer-callout-eval .drawer-callout-head {
+  color: #9c7429;
+}
+
+[data-theme='dark'] .drawer-callout-pedagogy .drawer-callout-head {
+  color: #8ab4b8;
+}
+
+[data-theme='dark'] .drawer-callout-eval .drawer-callout-head {
+  color: #e4c17a;
+}
+
+.drawer-callout p {
+  margin: 0;
+  font-size: 13.8px;
+  line-height: 1.66;
+  color: var(--ink-primary);
 }
 
 .drawer-section p {
