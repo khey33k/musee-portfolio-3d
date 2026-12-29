@@ -1089,6 +1089,82 @@ body.drawer-open .minimap-widget {
   color: var(--btn-primary-ink);
 }
 
+.help-render-section {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-hairline);
+}
+
+.help-render-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 9px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
+.render-toggles {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.render-toggle-btn {
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-pill);
+  padding: 4px 9px;
+  background: var(--surface-subtle);
+  color: var(--ink-secondary);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+.render-toggle-btn.active {
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-ink);
+  border-color: transparent;
+}
+
+.render-tech-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.tech-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-hairline);
+  color: var(--ink-primary);
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.tech-chip::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #4e7d5e;
+}
+
+.tech-chip.off {
+  opacity: 0.45;
+}
+
+.tech-chip.off::before {
+  background: var(--ink-muted);
+}
+
 /* ============================================================================
    FICHE DÉTAILLÉE MAGAZINE (TIROIR DROIT)
 ============================================================================ */

@@ -1,5 +1,7 @@
 import * as THREE from 'three';
+import { Reflector } from 'three/addons/objects/Reflector.js';
 import { ATRIUM_DATA, COURSE_META, ROOMS_DATA } from '../data/courseData.js';
+import { createGPUParticles } from './gpuParticles.js';
 import {
   createAtriumBannerTexture,
   createBarkTextures,
@@ -9,15 +11,16 @@ import {
   createContactShadowTexture,
   createDoorSignTexture,
   createEdgeAOTexture,
+  createEmissiveCoveTexture,
   createExhibitTexture,
   createFramedPhotoTexture,
   createFrameDropShadowTexture,
   createLeatherBenchTextures,
   createLightWashTexture,
+  createMoucharabiehAlphaMap,
   createOakWoodTextures,
-  createOliveLeafTexture,
+  createOliveLeafTextures,
   createPlasterWallTextures,
-  createSkylightSkyTexture,
   createSunbeamTexture,
   createTravertineFloorTextures,
   createWoodFloorTextures,
@@ -63,11 +66,15 @@ export const LIGHTING_MOODS = {
     roomLightColor: new THREE.Color('#FFF7E8'),
     roomLightIntensity: 9.2,
     coveEmissive: new THREE.Color('#FFFBF2'),
-    coveEmissiveInt: 1.12,
+    coveEmissiveInt: 1.15,
+    ledEmissive: new THREE.Color('#FFEED0'),
+    ledEmissiveInt: 1.25,
     washOpacity: 0.56,
     sunbeamOpacity: 0.22,
     sunbeamColor: new THREE.Color('#FFF6E5'),
-    dustOpacity: 0.36,
+    particleColor: new THREE.Color('#FFF4DA'),
+    particleOpacity: 0.36,
+    reflectorColor: new THREE.Color('#9E988E'),
     bloomStrength: 0.16,
   },
   golden: {
@@ -77,7 +84,7 @@ export const LIGHTING_MOODS = {
     bg: new THREE.Color('#E0D3C3'),
     fog: new THREE.Color('#E0D3C3'),
     exposure: 1.0,
-    envIntensity: 0.52,
+    envIntensity: 0.58,
     hemiSky: new THREE.Color('#FFE0BA'),
     hemiGround: new THREE.Color('#B39A7D'),
     hemiIntensity: 0.62,
@@ -89,11 +96,15 @@ export const LIGHTING_MOODS = {
     roomLightColor: new THREE.Color('#FFE2B6'),
     roomLightIntensity: 11.0,
     coveEmissive: new THREE.Color('#FFEBCA'),
-    coveEmissiveInt: 1.18,
+    coveEmissiveInt: 1.28,
+    ledEmissive: new THREE.Color('#FFD28E'),
+    ledEmissiveInt: 1.85,
     washOpacity: 0.82,
     sunbeamOpacity: 0.42,
     sunbeamColor: new THREE.Color('#FFD292'),
-    dustOpacity: 0.54,
+    particleColor: new THREE.Color('#FFE0A8'),
+    particleOpacity: 0.48,
+    reflectorColor: new THREE.Color('#968876'),
     bloomStrength: 0.22,
   },
   night: {
@@ -102,24 +113,28 @@ export const LIGHTING_MOODS = {
     uiTheme: 'dark',
     bg: new THREE.Color('#101520'),
     fog: new THREE.Color('#101520'),
-    exposure: 0.96,
-    envIntensity: 0.24,
+    exposure: 0.98,
+    envIntensity: 0.34,
     hemiSky: new THREE.Color('#3C527A'),
     hemiGround: new THREE.Color('#26211D'),
     hemiIntensity: 0.32,
     sunColor: new THREE.Color('#8BA9DF'),
-    sunIntensity: 0.38,
+    sunIntensity: 0.42,
     sunPos: new THREE.Vector3(-4.0, 12.0, -5.0),
     atriumFillColor: new THREE.Color('#FFD59E'),
     atriumFillIntensity: 10.5,
     roomLightColor: new THREE.Color('#FFD8A4'),
     roomLightIntensity: 10.2,
-    coveEmissive: new THREE.Color('#E6CCA2'),
-    coveEmissiveInt: 0.92,
+    coveEmissive: new THREE.Color('#F2D29B'),
+    coveEmissiveInt: 1.18,
+    ledEmissive: new THREE.Color('#FFC878'),
+    ledEmissiveInt: 2.55,
     washOpacity: 0.96,
     sunbeamOpacity: 0.0,
     sunbeamColor: new THREE.Color('#8FAEE0'),
-    dustOpacity: 0.22,
+    particleColor: new THREE.Color('#DCE8FF'),
+    particleOpacity: 0.42,
+    reflectorColor: new THREE.Color('#646E80'),
     bloomStrength: 0.24,
   },
 };
@@ -546,6 +561,7 @@ function buildBotanicalOliveTree(x, z, seedOffset, shared) {
     new THREE.MeshBasicMaterial({ map: shared.shadowTex, transparent: true, depthWrite: false })
   );
   shadow.userData.noAO = true;
+  shadow.renderOrder = 2;
   shadow.rotation.x = -Math.PI / 2;
   shadow.position.y = 0.005;
   group.add(shadow);
@@ -600,6 +616,7 @@ function buildGalleryBench(x, z, rotY, oakMat, leatherMat, brassMat, shadowTex) 
     new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false })
   );
   shadow.userData.noAO = true;
+  shadow.renderOrder = 2;
   shadow.rotation.x = -Math.PI / 2;
   shadow.position.y = 0.004;
   group.add(shadow);
@@ -649,7 +666,7 @@ function buildErcoSpotlight(x, y, z, darkMetalMat, lensMat) {
   return rig;
 }
 
-export function buildMuseum(scene, renderer) {
+export function buildMuseum(scene, renderer, { hdrEnvs = null, pixelRatio = 1 } = {}) {
   const root = new THREE.Group();
   scene.add(root);
 
@@ -663,9 +680,10 @@ export function buildMuseum(scene, renderer) {
   const roomLights = [];
   const lightWashMats = [];
   const coveLightMats = [];
+  const ledStripMats = [];
   const sunbeamMats = [];
 
-  // --- Textures PBR haute définition + Normal Maps ---
+  // --- Textures PBR haute définition + Normal Maps + Alpha Maps + Emissive Map ---
   const plaster = createPlasterWallTextures();
   const travertine = createTravertineFloorTextures(6, 5);
   const woodFloor = createWoodFloorTextures(3.5, 3.5);
@@ -674,18 +692,14 @@ export function buildMuseum(scene, renderer) {
   const marbleTex = createCarraraMarbleTexture();
   const brushedBrassTex = createBrushedBrassTextures();
   const barkTex = createBarkTextures();
-  const oliveLeafTex = createOliveLeafTexture();
+  const oliveLeaf = createOliveLeafTextures();
+  const moucharabiehAlpha = createMoucharabiehAlphaMap();
+  const emissiveCoveTex = createEmissiveCoveTexture();
   const shadowTex = createContactShadowTexture();
   const edgeAOTex = createEdgeAOTexture();
   const frameShadowTex = createFrameDropShadowTexture();
   const lightWashTex = createLightWashTexture();
   const sunbeamTex = createSunbeamTexture();
-
-  const skyTextures = {
-    day: createSkylightSkyTexture('day'),
-    golden: createSkylightSkyTexture('golden'),
-    night: createSkylightSkyTexture('night'),
-  };
 
   // --- Matériaux PBR réalistes ---
   const wallMat = new THREE.MeshStandardMaterial({
@@ -803,13 +817,38 @@ export function buildMuseum(scene, renderer) {
   }
   leafGeo.computeVertexNormals();
 
+  // Feuillage botanique avec Alpha Map explicite en niveaux de gris (découpe alphaTest)
   const leafMat = new THREE.MeshStandardMaterial({
-    map: oliveLeafTex,
+    map: oliveLeaf.map,
+    alphaMap: oliveLeaf.alphaMap,
     alphaTest: 0.45,
     side: THREE.DoubleSide,
     roughness: 0.58,
     metalness: 0.02,
   });
+
+  // Claustra moucharabieh en laiton brossé PBR découpé par Alpha Map (ombres ajourées)
+  const moucharabiehMat = new THREE.MeshStandardMaterial({
+    color: '#D2B37B',
+    roughnessMap: brushedBrassTex.roughnessMap,
+    roughness: 0.28,
+    metalness: 0.88,
+    alphaMap: moucharabiehAlpha,
+    alphaTest: 0.5,
+    side: THREE.DoubleSide,
+    envMapIntensity: 1.35,
+  });
+
+  // Rubans LED architecturaux émissifs (emissive + emissiveMap + emissiveIntensity)
+  const ledStripMat = new THREE.MeshStandardMaterial({
+    color: '#FFF9ED',
+    emissive: LIGHTING_MOODS.day.ledEmissive.clone(),
+    emissiveMap: emissiveCoveTex,
+    emissiveIntensity: LIGHTING_MOODS.day.ledEmissiveInt,
+    roughness: 0.28,
+    metalness: 0.04,
+  });
+  ledStripMats.push(ledStripMat);
 
   const glassCaseMat = new THREE.MeshPhysicalMaterial({
     color: '#FFFFFF',
@@ -836,18 +875,12 @@ export function buildMuseum(scene, renderer) {
     depthWrite: false,
   });
 
-  // Optique chaude des spots ERCO (HDR > 1 pour déclencher le micro-bloom réaliste)
+  // Optique chaude des spots ERCO (matériau émissif > 1.0 pour HDR et Bloom)
   const spotLensMat = new THREE.MeshStandardMaterial({
     color: '#FFF8EA',
     emissive: new THREE.Color('#FFEDC6'),
     emissiveIntensity: 2.2,
     roughness: 0.2,
-  });
-
-  // Verrière avec ciel nuageux réel visible à travers le vitrage
-  const skylightSkyMat = new THREE.MeshBasicMaterial({
-    map: skyTextures.day,
-    color: new THREE.Color('#FFFFFF'),
   });
 
   const sharedSculptureMats = { marbleMat, brassMat, bronzeMat };
@@ -886,15 +919,16 @@ export function buildMuseum(scene, renderer) {
   );
   sunLight.position.copy(LIGHTING_MOODS.day.sunPos);
   sunLight.castShadow = true;
-  sunLight.shadow.mapSize.set(2048, 2048);
+  // Shadow mapping dynamique PCFSoft (frustum resserré sur l'Atrium pour une grande finesse à 60+ FPS)
+  sunLight.shadow.mapSize.set(1024, 1024);
   sunLight.shadow.camera.near = 2;
-  sunLight.shadow.camera.far = 36;
-  sunLight.shadow.camera.left = -13;
-  sunLight.shadow.camera.right = 13;
-  sunLight.shadow.camera.top = 13;
-  sunLight.shadow.camera.bottom = -13;
-  sunLight.shadow.bias = -0.0004;
-  sunLight.shadow.normalBias = 0.025;
+  sunLight.shadow.camera.far = 34;
+  sunLight.shadow.camera.left = -11.5;
+  sunLight.shadow.camera.right = 11.5;
+  sunLight.shadow.camera.top = 11.5;
+  sunLight.shadow.camera.bottom = -11.5;
+  sunLight.shadow.bias = -0.0005;
+  sunLight.shadow.normalBias = 0.022;
   scene.add(sunLight);
 
   const atriumFill = new THREE.PointLight(
@@ -971,20 +1005,41 @@ export function buildMuseum(scene, renderer) {
     }
   }
 
-  // Sol travertin adouci optimisé (MeshStandardMaterial haute qualité : 2× plus léger que PhysicalMaterial !)
+  // Réflexion planaire temps réel (Reflector) sous les dalles de travertin adouci de l'Atrium
+  const atriumReflector = new Reflector(
+    new THREE.PlaneGeometry(A.maxX - A.minX, A.maxZ - A.minZ),
+    {
+      color: LIGHTING_MOODS.day.reflectorColor.getHex(),
+      textureWidth: 512,
+      textureHeight: 512,
+      clipBias: 0.003,
+      multisample: 2,
+    }
+  );
+  atriumReflector.rotation.x = -Math.PI / 2;
+  atriumReflector.position.y = -0.003;
+  atriumReflector.userData.noAO = true;
+  root.add(atriumReflector);
+
+  // Sol travertin adouci PBR semi-translucide (70 % pierre veinée + 30 % réflexion planaire)
+  const atriumFloorMat = new THREE.MeshStandardMaterial({
+    map: travertine.map,
+    roughnessMap: travertine.roughnessMap,
+    normalMap: travertine.normalMap,
+    normalScale: new THREE.Vector2(0.45, 0.45),
+    roughness: 0.36,
+    metalness: 0.08,
+    envMapIntensity: 1.12,
+    transparent: true,
+    opacity: 0.72,
+  });
   const atriumFloor = new THREE.Mesh(
     new THREE.PlaneGeometry(A.maxX - A.minX, A.maxZ - A.minZ),
-    new THREE.MeshStandardMaterial({
-      map: travertine.map,
-      roughnessMap: travertine.roughnessMap,
-      normalMap: travertine.normalMap,
-      normalScale: new THREE.Vector2(0.45, 0.45),
-      roughness: 0.42,
-      metalness: 0.06,
-      envMapIntensity: 1.05,
-    })
+    atriumFloorMat
   );
   atriumFloor.rotation.x = -Math.PI / 2;
+  atriumFloor.position.y = 0.001;
+  atriumFloor.renderOrder = 1;
   atriumFloor.receiveShadow = true;
   atriumFloor.userData = { interactType: 'floor', roomId: 'atrium' };
   root.add(atriumFloor);
@@ -1040,13 +1095,7 @@ export function buildMuseum(scene, renderer) {
     root.add(slot);
   });
 
-  // Ciel nuageux réel visible au-dessus de la grande verrière + quadrillage meneaux acier sombre
-  const skyPanel = new THREE.Mesh(new THREE.PlaneGeometry(12.4, 8.4), skylightSkyMat);
-  skyPanel.userData.noAO = true;
-  skyPanel.rotation.x = Math.PI / 2;
-  skyPanel.position.y = AH + 0.56;
-  root.add(skyPanel);
-
+  // Verrière architecturale OUVERTE sur le ciel HDR 360° (scene.background + IBL PMREM)
   // Meneaux métalliques fins de la verrière vitrée
   for (let mx = -4.5; mx <= 4.5; mx += 1.5) {
     const mBar = new THREE.Mesh(new THREE.BoxGeometry(0.038, 0.06, 8.0), darkMetalMat);
@@ -1059,11 +1108,25 @@ export function buildMuseum(scene, renderer) {
     root.add(mCross);
   }
 
-  // Rebord de puits de lumière + cadre laiton + poutres chêne veiné
+  // Rebord de puits de lumière + 4 bandeaux LED émissifs périphériques (emissiveMap) + cadre laiton + poutres chêne
   addSolidBox(skyMinX - 0.15, skyMaxX + 0.15, AH - 0.05, AH + 0.58, skyMinZ - 0.12, skyMinZ, ceilingMat, false);
   addSolidBox(skyMinX - 0.15, skyMaxX + 0.15, AH - 0.05, AH + 0.58, skyMaxZ, skyMaxZ + 0.12, ceilingMat, false);
   addSolidBox(skyMinX - 0.12, skyMinX, AH - 0.05, AH + 0.58, skyMinZ, skyMaxZ, ceilingMat, false);
   addSolidBox(skyMaxX, skyMaxX + 0.12, AH - 0.05, AH + 0.58, skyMinZ, skyMaxZ, ceilingMat, false);
+
+  // 4 corniches lumineuses LED encastrées dans le puits de verrière
+  const skyLedN = new THREE.Mesh(new THREE.PlaneGeometry(11.85, 0.11), ledStripMat);
+  skyLedN.position.set(0, AH + 0.09, skyMinZ + 0.008);
+  const skyLedS = new THREE.Mesh(new THREE.PlaneGeometry(11.85, 0.11), ledStripMat);
+  skyLedS.position.set(0, AH + 0.09, skyMaxZ - 0.008);
+  skyLedS.rotation.y = Math.PI;
+  const skyLedW = new THREE.Mesh(new THREE.PlaneGeometry(7.85, 0.11), ledStripMat);
+  skyLedW.position.set(skyMinX + 0.008, AH + 0.09, 0);
+  skyLedW.rotation.y = Math.PI / 2;
+  const skyLedE = new THREE.Mesh(new THREE.PlaneGeometry(7.85, 0.11), ledStripMat);
+  skyLedE.position.set(skyMaxX - 0.008, AH + 0.09, 0);
+  skyLedE.rotation.y = -Math.PI / 2;
+  root.add(skyLedN, skyLedS, skyLedW, skyLedE);
 
   const skyRimN = new THREE.Mesh(new THREE.BoxGeometry(12.04, 0.04, 0.04), brassMat);
   skyRimN.position.set(0, AH - 0.02, skyMinZ);
@@ -1223,32 +1286,64 @@ export function buildMuseum(scene, renderer) {
     colliders.push({ minX: px - 0.56, maxX: px + 0.56, minZ: pz - 0.56, maxZ: pz + 0.56 });
   });
 
-  // Particules lumineuses flottantes (légères)
-  const dustCount = 65;
-  const dustGeo = new THREE.BufferGeometry();
-  const dustPos = new Float32Array(dustCount * 3);
-  for (let i = 0; i < dustCount; i++) {
-    dustPos[i * 3] = (Math.random() - 0.5) * 11;
-    dustPos[i * 3 + 1] = 0.8 + Math.random() * 4.4;
-    dustPos[i * 3 + 2] = (Math.random() - 0.5) * 7.5;
-  }
-  dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
-  const dustMat = new THREE.PointsMaterial({
-    color: '#EADCC6',
-    size: 0.04,
-    transparent: true,
-    opacity: LIGHTING_MOODS.day.dustOpacity,
-    depthWrite: false,
+  // 2 Claustras moucharabieh rétroéclairés en laiton brossé ajouré (Alpha Mapping + Émissif + Shadow Mapping)
+  // Placés symétriquement sur les travées libres du mur Est (en écho au patrimoine de Constantine)
+  [-3.85, 3.85].forEach((mz) => {
+    const screenGroup = new THREE.Group();
+    screenGroup.position.set(8.98, 1.74, mz);
+    screenGroup.rotation.y = -Math.PI / 2;
+
+    const sw = 1.56;
+    const sh = 2.86;
+    const depth = 0.13;
+    const border = 0.075;
+
+    // Cadre architectural chêne massif en saillie
+    const topBar = new THREE.Mesh(new THREE.BoxGeometry(sw, border, depth), oakMat);
+    topBar.position.set(0, sh / 2 - border / 2, depth / 2);
+    topBar.castShadow = true;
+    const botBar = topBar.clone();
+    botBar.position.y = -(sh / 2 - border / 2);
+    const leftBar = new THREE.Mesh(new THREE.BoxGeometry(border, sh - border * 2, depth), oakMat);
+    leftBar.position.set(-(sw / 2 - border / 2), 0, depth / 2);
+    leftBar.castShadow = true;
+    const rightBar = leftBar.clone();
+    rightBar.position.x = sw / 2 - border / 2;
+    screenGroup.add(topBar, botBar, leftBar, rightBar);
+
+    // Niche rétroéclairée par bandeau émissif chaud (emissiveMap)
+    const backGlow = new THREE.Mesh(
+      new THREE.PlaneGeometry(sw - border * 2 + 0.02, sh - border * 2 + 0.02),
+      ledStripMat
+    );
+    backGlow.position.z = 0.014;
+    screenGroup.add(backGlow);
+
+    // Panneau filigrane en laiton brossé ajouré par Alpha Map (projette des ombres découpées)
+    const lattice = new THREE.Mesh(
+      new THREE.PlaneGeometry(sw - border * 2, sh - border * 2),
+      moucharabiehMat
+    );
+    lattice.position.z = depth - 0.018;
+    lattice.castShadow = true;
+    lattice.receiveShadow = true;
+    screenGroup.add(lattice);
+
+    root.add(screenGroup);
   });
-  root.add(new THREE.Points(dustGeo, dustMat));
-  animatedObjects.push((t) => {
-    const posArr = dustGeo.attributes.position.array;
-    for (let i = 0; i < dustCount; i++) {
-      posArr[i * 3 + 1] += Math.sin(t * 0.4 + i) * 0.00048;
-      posArr[i * 3] += Math.cos(t * 0.25 + i * 1.3) * 0.0003;
-    }
-    dustGeo.attributes.position.needsUpdate = true;
+
+  // Système de particules lumineuses 100 % GPU (GLSL ShaderMaterial — zéro boucle CPU)
+  const gpuParticles = createGPUParticles({
+    count: 230,
+    spreadX: 11.8,
+    spreadZ: 7.8,
+    height: 4.8,
+    color: '#FFF4DA',
+    opacity: LIGHTING_MOODS.day.particleOpacity,
+    pixelRatio,
   });
+  root.add(gpuParticles.points);
+  animatedObjects.push((t) => gpuParticles.update(t));
 
   // Occlusion ambiante architecturale précalculée dans tout l'Atrium (angles + plafond)
   addRoomBakedAO(A.minX, A.maxX, A.minZ, A.maxZ, AH, false);
@@ -1292,6 +1387,7 @@ export function buildMuseum(scene, renderer) {
       new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false })
     );
     shadow.userData.noAO = true;
+    shadow.renderOrder = 2;
     shadow.rotation.x = -Math.PI / 2;
     shadow.position.y = 0.004;
     group.add(shadow);
@@ -1302,6 +1398,14 @@ export function buildMuseum(scene, renderer) {
     );
     toeKick.position.y = 0.0375;
     group.add(toeKick);
+
+    // Ruban LED architectural émissif encastré sous la plinthe flottante (emissiveMap)
+    const ledBand = new THREE.Mesh(
+      new THREE.BoxGeometry(plinthSize - 0.032, 0.026, plinthSize - 0.032),
+      ledStripMat
+    );
+    ledBand.position.y = 0.072;
+    group.add(ledBand);
 
     const plinth = new THREE.Mesh(
       new THREE.BoxGeometry(plinthSize, plinthHeight - 0.075, plinthSize),
@@ -1764,6 +1868,7 @@ export function buildMuseum(scene, renderer) {
     const coveMat = new THREE.MeshStandardMaterial({
       color: '#FFFFFF',
       emissive: LIGHTING_MOODS.day.coveEmissive.clone(),
+      emissiveMap: emissiveCoveTex,
       emissiveIntensity: LIGHTING_MOODS.day.coveEmissiveInt,
       roughness: 0.9,
     });
@@ -2079,7 +2184,7 @@ export function buildMuseum(scene, renderer) {
   ];
 
   // ============================================================================
-  // 4. INTERPOLATION FLUIDE DES 3 AMBIANCES LUMINEUSES + CIEL VERRIÈRE
+  // 4. INTERPOLATION FLUIDE DES 3 AMBIANCES LUMINEUSES + CIEL HDR / IBL
   //    (s'arrête automatiquement une fois convergée pour économiser le CPU/GPU)
   // ============================================================================
   let targetMood = LIGHTING_MOODS.day;
@@ -2088,8 +2193,10 @@ export function buildMuseum(scene, renderer) {
   function setLightingMood(moodKey) {
     if (LIGHTING_MOODS[moodKey]) {
       targetMood = LIGHTING_MOODS[moodKey];
-      skylightSkyMat.map = skyTextures[moodKey] || skyTextures.day;
-      skylightSkyMat.needsUpdate = true;
+      if (hdrEnvs && hdrEnvs[moodKey]) {
+        scene.background = hdrEnvs[moodKey].skyTex;
+        scene.environment = hdrEnvs[moodKey].envTex;
+      }
       moodTransitionRemaining = 2.2;
       if (renderer) renderer.shadowMap.needsUpdate = true;
     }
@@ -2105,7 +2212,7 @@ export function buildMuseum(scene, renderer) {
 
     if (renderer) renderer.shadowMap.needsUpdate = true;
 
-    scene.background.lerp(m.bg, t);
+    if (scene.background?.isColor) scene.background.lerp(m.bg, t);
     if (scene.fog) scene.fog.color.lerp(m.fog, t);
     if (renderer) {
       renderer.toneMappingExposure += (m.exposure - renderer.toneMappingExposure) * t;
@@ -2135,6 +2242,15 @@ export function buildMuseum(scene, renderer) {
       cm.emissiveIntensity += (m.coveEmissiveInt - cm.emissiveIntensity) * t;
     });
 
+    ledStripMats.forEach((lm) => {
+      lm.emissive.lerp(m.ledEmissive, t);
+      lm.emissiveIntensity += (m.ledEmissiveInt - lm.emissiveIntensity) * t;
+    });
+
+    if (atriumReflector.material?.uniforms?.color?.value) {
+      atriumReflector.material.uniforms.color.value.lerp(m.reflectorColor, t);
+    }
+
     lightWashMats.forEach((wm) => {
       wm.opacity += (m.washOpacity - wm.opacity) * t;
     });
@@ -2142,11 +2258,25 @@ export function buildMuseum(scene, renderer) {
       sm.color.lerp(m.sunbeamColor, t);
       sm.opacity += (m.sunbeamOpacity - sm.opacity) * t;
     });
-    dustMat.opacity += (m.dustOpacity - dustMat.opacity) * t;
+
+    gpuParticles.material.uniforms.uColor.value.lerp(m.particleColor, t);
+    gpuParticles.material.uniforms.uOpacity.value +=
+      (m.particleOpacity - gpuParticles.material.uniforms.uOpacity.value) * t;
 
     if (bloomPass) {
       bloomPass.strength += (m.bloomStrength - bloomPass.strength) * t;
     }
+  }
+
+  function setPlanarReflection(enabled) {
+    atriumReflector.visible = enabled;
+    atriumFloorMat.transparent = enabled;
+    atriumFloorMat.opacity = enabled ? 0.72 : 1.0;
+    atriumFloorMat.needsUpdate = true;
+  }
+
+  function setGPUParticles(enabled) {
+    gpuParticles.setVisible(enabled);
   }
 
   return {
@@ -2157,7 +2287,10 @@ export function buildMuseum(scene, renderer) {
     animatedObjects,
     exhibitMap,
     roomsMeta,
+    gpuParticles,
     setLightingMood,
     updateLighting,
+    setPlanarReflection,
+    setGPUParticles,
   };
 }

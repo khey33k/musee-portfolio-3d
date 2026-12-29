@@ -13,11 +13,15 @@ const MOOD_ORDER = ['day', 'golden', 'night'];
  *  - Modale Plan & Recherche instantanée (⌘K / M)
  */
 export class MuseumUI {
-  constructor({ museum, navigator, soundscape, onQualityChange }) {
+  constructor({ museum, navigator, soundscape, onQualityChange, onToggleReflection, onToggleParticles }) {
     this.museum = museum;
     this.navigator = navigator;
     this.soundscape = soundscape;
     this.onQualityChange = onQualityChange || (() => {});
+    this.onToggleReflection = onToggleReflection || (() => {});
+    this.onToggleParticles = onToggleParticles || (() => {});
+    this.reflectionEnabled = true;
+    this.particlesEnabled = true;
     this._lastMinimapPose = { x: NaN, z: NaN, yaw: NaN };
 
     this.allExhibits = getAllExhibits();
@@ -116,6 +120,10 @@ export class MuseumUI {
 
       helpPopover: document.getElementById('help-popover'),
       btnCloseHelp: document.getElementById('btn-close-help'),
+      btnToggleReflection: document.getElementById('btn-toggle-reflection'),
+      btnToggleParticles: document.getElementById('btn-toggle-particles'),
+      chipReflection: document.getElementById('chip-reflection'),
+      chipParticles: document.getElementById('chip-particles'),
 
       drawer: document.getElementById('exhibit-drawer'),
       drawerAccentBar: document.getElementById('drawer-accent-bar'),
@@ -520,6 +528,26 @@ export class MuseumUI {
         this.onQualityChange(mode);
       });
     });
+
+    if (this.el.btnToggleReflection) {
+      this.el.btnToggleReflection.addEventListener('click', () => {
+        this.reflectionEnabled = !this.reflectionEnabled;
+        this.el.btnToggleReflection.classList.toggle('active', this.reflectionEnabled);
+        this.el.btnToggleReflection.setAttribute('aria-pressed', String(this.reflectionEnabled));
+        this.el.chipReflection?.classList.toggle('off', !this.reflectionEnabled);
+        this.onToggleReflection(this.reflectionEnabled);
+      });
+    }
+
+    if (this.el.btnToggleParticles) {
+      this.el.btnToggleParticles.addEventListener('click', () => {
+        this.particlesEnabled = !this.particlesEnabled;
+        this.el.btnToggleParticles.classList.toggle('active', this.particlesEnabled);
+        this.el.btnToggleParticles.setAttribute('aria-pressed', String(this.particlesEnabled));
+        this.el.chipParticles?.classList.toggle('off', !this.particlesEnabled);
+        this.onToggleParticles(this.particlesEnabled);
+      });
+    }
 
     this.el.btnToggleMinimap.addEventListener('click', () => {
       const collapsed = this.el.minimapWidget.classList.toggle('collapsed');

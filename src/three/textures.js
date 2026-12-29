@@ -676,40 +676,181 @@ export function createBarkTextures() {
 }
 
 /**
- * Feuille d'olivier botanique détaillée (lancéolée, nervure centrale, canal alpha propre).
+ * Feuille d'olivier botanique détaillée :
+ *  - `map` : couleur végétale + nervure centrale
+ *  - `alphaMap` : masque en niveaux de gris explicite (blanc = opaque, noir = découpé)
  */
-export function createOliveLeafTexture() {
+export function createOliveLeafTextures() {
   const w = 128;
   const h = 256;
+
+  // 1) Albedo plein (sans canal alpha, pour démontrer l'alphaMap séparée)
+  const colorCanvas = document.createElement('canvas');
+  colorCanvas.width = w;
+  colorCanvas.height = h;
+  const ctx = colorCanvas.getContext('2d');
+
+  const grad = ctx.createLinearGradient(0, 10, w, h - 10);
+  grad.addColorStop(0, '#6E8060');
+  grad.addColorStop(0.5, '#596C4D');
+  grad.addColorStop(1, '#7D8E6F');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, w, h);
+
+  // Nervure centrale + fines nervures secondaires
+  ctx.strokeStyle = 'rgba(208, 218, 190, 0.62)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(w / 2, 16);
+  ctx.lineTo(w / 2, h - 16);
+  ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(208, 218, 190, 0.28)';
+  ctx.lineWidth = 1.5;
+  for (let y = 52; y < h - 42; y += 28) {
+    ctx.beginPath();
+    ctx.moveTo(w / 2, y);
+    ctx.lineTo(w * 0.2, y - 16);
+    ctx.moveTo(w / 2, y);
+    ctx.lineTo(w * 0.8, y - 16);
+    ctx.stroke();
+  }
+
+  // 2) Alpha Map en niveaux de gris pure (blanc = matière, noir = transparent)
+  const alphaCanvas = document.createElement('canvas');
+  alphaCanvas.width = w;
+  alphaCanvas.height = h;
+  const actx = alphaCanvas.getContext('2d');
+
+  actx.fillStyle = '#000000';
+  actx.fillRect(0, 0, w, h);
+
+  actx.fillStyle = '#FFFFFF';
+  actx.beginPath();
+  actx.moveTo(w / 2, 10);
+  actx.bezierCurveTo(w * 0.88, h * 0.28, w * 0.85, h * 0.72, w / 2, h - 14);
+  actx.bezierCurveTo(w * 0.15, h * 0.72, w * 0.12, h * 0.28, w / 2, 10);
+  actx.closePath();
+  actx.fill();
+
+  return {
+    map: finalizeTexture(colorCanvas, { srgb: true, anisotropy: 4 }),
+    alphaMap: finalizeTexture(alphaCanvas, { srgb: false, anisotropy: 4 }),
+  };
+}
+
+/**
+ * Alpha Map architecturale de moucharabieh géométrique (inspiré du patrimoine de Constantine) :
+ * blanc = filigrane en laiton brossé, noir = découpes ajourées laissant passer la lumière
+ * et projetant des ombres découpées (alphaMap + alphaTest + castShadow).
+ */
+export function createMoucharabiehAlphaMap() {
+  const w = 512;
+  const h = 1024;
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
   const ctx = canvas.getContext('2d');
 
-  ctx.clearRect(0, 0, w, h);
+  // Fond noir = zones entièrement découpées
+  ctx.fillStyle = '#000000';
+  ctx.fillRect(0, 0, w, h);
 
-  ctx.save();
-  ctx.beginPath();
-  ctx.moveTo(w / 2, 10);
-  ctx.bezierCurveTo(w * 0.88, h * 0.28, w * 0.85, h * 0.72, w / 2, h - 14);
-  ctx.bezierCurveTo(w * 0.15, h * 0.72, w * 0.12, h * 0.28, w / 2, 10);
-  ctx.closePath();
+  ctx.strokeStyle = '#FFFFFF';
+  ctx.fillStyle = '#FFFFFF';
+  ctx.lineCap = 'square';
+  ctx.lineJoin = 'miter';
 
-  const grad = ctx.createLinearGradient(0, 10, w, h - 10);
-  grad.addColorStop(0, '#6B7D5D');
-  grad.addColorStop(0.5, '#596C4D');
-  grad.addColorStop(1, '#798A6B');
-  ctx.fillStyle = grad;
-  ctx.fill();
+  // Cadre périphérique continu sans couture (ratio portrait 1:2 assorti au claustra)
+  ctx.lineWidth = 22;
+  ctx.strokeRect(11, 11, w - 22, h - 22);
+  ctx.lineWidth = 6;
+  ctx.strokeRect(30, 30, w - 60, h - 60);
 
-  // Nervure centrale claire
-  ctx.strokeStyle = 'rgba(204, 214, 186, 0.55)';
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.moveTo(w / 2, 18);
-  ctx.lineTo(w / 2, h - 18);
-  ctx.stroke();
-  ctx.restore();
+  // Grille continue 3 × 6 d'étoiles octogonales et losanges entrelacés
+  const cols = 3;
+  const rows = 6;
+  const padX = 34;
+  const padY = 34;
+  const cellW = (w - padX * 2) / cols;
+  const cellH = (h - padY * 2) / rows;
+  const r = Math.min(cellW, cellH) * 0.48;
+
+  for (let row = 0; row < rows; row++) {
+    for (let col = 0; col < cols; col++) {
+      const cx = padX + (col + 0.5) * cellW;
+      const cy = padY + (row + 0.5) * cellH;
+
+      // Cadre fin de cellule
+      ctx.lineWidth = 6;
+      ctx.strokeRect(padX + col * cellW, padY + row * cellH, cellW, cellH);
+
+      // Étoile octogonale (deux carrés pivotés à 45°)
+      ctx.lineWidth = 7.5;
+      const s = r * 0.68;
+      ctx.strokeRect(cx - s, cy - s, s * 2, s * 2);
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(Math.PI / 4);
+      ctx.strokeRect(-s, -s, s * 2, s * 2);
+      ctx.restore();
+
+      // Losange extérieur reliant les points cardinaux de la cellule
+      ctx.lineWidth = 6.5;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - r);
+      ctx.lineTo(cx + r, cy);
+      ctx.lineTo(cx, cy + r);
+      ctx.lineTo(cx - r, cy);
+      ctx.closePath();
+      ctx.stroke();
+
+      // Rosace centrale pleine avec cœur ajouré
+      ctx.beginPath();
+      ctx.arc(cx, cy, r * 0.24, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#000000';
+      ctx.beginPath();
+      ctx.arc(cx, cy, r * 0.11, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#FFFFFF';
+    }
+  }
+
+  return finalizeTexture(canvas, { repeatX: 1, repeatY: 1, srgb: false, anisotropy: 8 });
+}
+
+/**
+ * Texture Emissive Map pour bandeaux LED architecturaux encastrés (verrière, socles, cimaises) :
+ * cœur lumineux chaud qui s'estompe doucement sur les bords du diffuseur.
+ */
+export function createEmissiveCoveTexture() {
+  const w = 256;
+  const h = 64;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+
+  // Dégradé vertical doux (diffusion homogène le long du ruban)
+  const vGrad = ctx.createLinearGradient(0, 0, 0, h);
+  vGrad.addColorStop(0.0, '#181410');
+  vGrad.addColorStop(0.22, '#C8B89E');
+  vGrad.addColorStop(0.5, '#FFFFFF');
+  vGrad.addColorStop(0.78, '#C8B89E');
+  vGrad.addColorStop(1.0, '#181410');
+  ctx.fillStyle = vGrad;
+  ctx.fillRect(0, 0, w, h);
+
+  // Atténuation douce aux extrémités longitudinales
+  const hGrad = ctx.createLinearGradient(0, 0, w, 0);
+  hGrad.addColorStop(0.0, 'rgba(0,0,0,0.72)');
+  hGrad.addColorStop(0.12, 'rgba(0,0,0,0)');
+  hGrad.addColorStop(0.88, 'rgba(0,0,0,0)');
+  hGrad.addColorStop(1.0, 'rgba(0,0,0,0.72)');
+  ctx.fillStyle = hGrad;
+  ctx.fillRect(0, 0, w, h);
 
   return finalizeTexture(canvas, { srgb: true, anisotropy: 4 });
 }

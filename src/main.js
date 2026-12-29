@@ -1,57 +1,10 @@
 import './style.css';
 import * as THREE from 'three';
 import { MuseumSoundscape } from './audio/soundscape.js';
+import { buildHDREnvironments } from './three/hdrSky.js';
 import { buildMuseum, LIGHTING_MOODS } from './three/museumBuilder.js';
 import { MuseumNavigator } from './three/navigation.js';
 import { MuseumUI } from './ui/interface.js';
-
-/**
- * Construit un environnement lumineux de galerie contemporaine sur mesure (PMREM) :
- * grande verrière zénithale douce + rebonds chauds pierre/bois + lèche-murs lumineux.
- */
-function createGalleryEnvironmentTexture(renderer) {
-  const envScene = new THREE.Scene();
-  envScene.background = new THREE.Color('#D8D2C8');
-
-  const roomMat = new THREE.MeshBasicMaterial({ color: '#D6CFC4', side: THREE.BackSide });
-  envScene.add(new THREE.Mesh(new THREE.BoxGeometry(20, 10, 20), roomMat));
-
-  const floorBounce = new THREE.Mesh(
-    new THREE.PlaneGeometry(20, 20),
-    new THREE.MeshBasicMaterial({ color: '#BFA98E' })
-  );
-  floorBounce.rotation.x = -Math.PI / 2;
-  floorBounce.position.y = -4.9;
-  envScene.add(floorBounce);
-
-  const skylightMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(3.1, 3.0, 2.85) });
-  const skylight1 = new THREE.Mesh(new THREE.PlaneGeometry(10, 3.2), skylightMat);
-  skylight1.rotation.x = Math.PI / 2;
-  skylight1.position.set(0, 4.9, -2.4);
-  const skylight2 = skylight1.clone();
-  skylight2.position.z = 2.4;
-  envScene.add(skylight1, skylight2);
-
-  const sideMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.42, 1.37, 1.3) });
-  const side1 = new THREE.Mesh(new THREE.PlaneGeometry(14, 3.2), sideMat);
-  side1.position.set(0, 0.8, -9.8);
-  const side2 = side1.clone();
-  side2.position.z = 9.8;
-  side2.rotation.y = Math.PI;
-  const side3 = new THREE.Mesh(new THREE.PlaneGeometry(14, 3.2), sideMat);
-  side3.position.set(9.8, 0.8, 0);
-  side3.rotation.y = -Math.PI / 2;
-  const side4 = side3.clone();
-  side4.position.x = -9.8;
-  side4.rotation.y = Math.PI / 2;
-  envScene.add(side1, side2, side3, side4);
-
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  pmrem.compileEquirectangularShader();
-  const envRT = pmrem.fromScene(envScene, 0.04);
-  pmrem.dispose();
-  return envRT.texture;
-}
 
 function init() {
   const canvas = document.getElementById('museum-canvas');
@@ -72,23 +25,25 @@ function init() {
   renderer.setSize(width, height);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  // Ombres mises en cache : l'architecture est statique, on ne recalcule que lors d'un changement d'ambiance !
-  renderer.shadowMap.autoUpdate = false;
-  renderer.shadowMap.needsUpdate = true;
+  // Shadow mapping dynamique temps réel (sculptures mobiles & claustras ajourés)
+  renderer.shadowMap.autoUpdate = true;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = LIGHTING_MOODS.day.exposure;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
+  // --- Éclairage par image (IBL) + Dôme de ciel HDR 360° (Jour / Vernissage / Nocturne) ---
+  const hdrEnvs = buildHDREnvironments(renderer);
+
   const scene = new THREE.Scene();
-  scene.background = LIGHTING_MOODS.day.bg.clone();
+  scene.background = hdrEnvs.day.skyTex;
   scene.fog = new THREE.Fog(LIGHTING_MOODS.day.fog.clone(), 28, 60);
-  scene.environment = createGalleryEnvironmentTexture(renderer);
+  scene.environment = hdrEnvs.day.envTex;
   scene.environmentIntensity = LIGHTING_MOODS.day.envIntensity;
 
   const camera = new THREE.PerspectiveCamera(56, width / height, 0.1, 75);
 
-  // --- Construction du musée avec AO architecturale précalculée ---
-  const museum = buildMuseum(scene, renderer);
+  // --- Construction du musée (PBR, Normal/Alpha/Shadow/Emissive maps, Reflector, GPU Particles) ---
+  const museum = buildMuseum(scene, renderer, { hdrEnvs, pixelRatio: getPixelRatio() });
   const soundscape = new MuseumSoundscape();
 
   // --- Mode Ultra optionnel (GTAO + Bloom chargés dynamiquement uniquement sur demande) ---
@@ -175,16 +130,25 @@ function init() {
     },
   });
 
-  ui = new MuseumUI({ museum, navigator, soundscape, onQualityChange: setQualityMode });
+  ui = new MuseumUI({
+    museum,
+    navigator,
+    soundscape,
+    onQualityChange: setQualityMode,
+    onToggleReflection: (on) => museum.setPlanarReflection(on),
+    onToggleParticles: (on) => museum.setGPUParticles(on),
+  });
   ui.handleInitialHash();
 
   window.addEventListener('resize', () => {
     const w = window.innerWidth;
     const h = window.innerHeight;
+    const pr = getPixelRatio();
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
-    renderer.setPixelRatio(getPixelRatio());
+    renderer.setPixelRatio(pr);
     renderer.setSize(w, h);
+    museum.gpuParticles?.setPixelRatio(pr);
     if (ultraComposer) ultraComposer.setSize(w, h);
   });
 
