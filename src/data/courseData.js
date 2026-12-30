@@ -155,51 +155,46 @@ export const PREAU_PHOTOS = [
     id: 's03-photo-1',
     number: '03.P1',
     category: 'Photographie · Le Préau',
-    title: 'Voiles cyanotypes suspendus',
-    subtitle: 'Installation textile bleu indigo devant la baie vitrée du Préau',
+    title: '',
+    subtitle: '',
     url: './images/preau/preau-1-cyanotypes.jpg',
-    caption:
-      'Voiles textiles en cyanotype suspendus face à la lumière naturelle du Préau de l’INSPE : silhouettes flottantes et motifs végétaux en transparence.',
+    caption: '',
   },
   {
     id: 's03-photo-2',
     number: '03.P2',
     category: 'Photographie · Le Préau',
-    title: 'Sculpture murale en céramique',
-    subtitle: 'Figure modelée au mur avec cœur évidé et émaillé blanc',
+    title: '',
+    subtitle: '',
     url: './images/preau/preau-2-ceramique-murale.jpg',
-    caption:
-      'Sculpture murale en céramique présentée au Préau : corps en terre claire légèrement incliné, creusé au centre d’une cavité blanche émaillée.',
+    caption: '',
   },
   {
     id: 's03-photo-3',
     number: '03.P3',
     category: 'Photographie · Le Préau',
-    title: 'Quatre silhouettes sur fil',
-    subtitle: 'Série de quatre figures en céramique alignées sur une ligne blanche',
+    title: '',
+    subtitle: '',
     url: './images/preau/preau-3-silhouettes-fil.jpg',
-    caption:
-      'Quatre figurines féminines en grès suspendues côte à côte sur un fil blanc tendu au mur, jouant avec les ombres portées par les projecteurs de la galerie.',
+    caption: '',
   },
   {
     id: 's03-photo-4',
     number: '03.P4',
     category: 'Photographie · Le Préau',
-    title: 'Scénographie de l’exposition au Préau',
-    subtitle: 'Dialogue entre socle bas, cimaises blanches, dessins et sculptures',
+    title: '',
+    subtitle: '',
     url: './images/preau/preau-4-scenographie-expo.jpg',
-    caption:
-      'Vue d’ensemble de la scénographie au Préau de l’INSPE : sculpture blanche sur socle bas au premier plan, cimaises espacées, éclairage sur rails et œuvres graphiques encadrées.',
+    caption: '',
   },
   {
     id: 's03-photo-5',
     number: '03.P5',
     category: 'Photographie · Le Préau',
-    title: 'Visages et frise de chevaux',
-    subtitle: 'Estampe encadrée et fresque sérielle de chevaux à l’encre',
+    title: '',
+    subtitle: '',
     url: './images/preau/preau-5-dessins-chevaux.jpg',
-    caption:
-      'Accrochage associant un portrait en noir et blanc de visages dédoublés et une grande composition modulaire de quatre rangées de chevaux en mouvement.',
+    caption: '',
   },
 ];
 
@@ -1251,21 +1246,20 @@ export function getAllExhibits() {
           id: ph.id,
           number: ph.number,
           category: ph.category,
-          title: ph.title,
-          subtitle: ph.subtitle,
+          title: ph.title || '',
+          subtitle: ph.subtitle || '',
           imageUrl: ph.url,
-          summary: ph.caption,
+          summary: ph.caption || '',
           galleryTitle: 'Photographies de l’exposition au Préau de l’INSPE',
           gallery: room.wallPhotos,
-          sections: [
-            {
-              heading: 'Photographie de l’exposition au Préau de l’INSPE',
-              paragraphs: [
-                ph.caption,
-                'Cette œuvre fait partie de l’exposition contemporaine visitée lors de la séance 3 (« Dans les coulisses d’une galerie d’art ») et mobilisée lors de la séance 4 (« Imaginer une activité de médiation »). Cliquez sur l’image ci-dessus pour l’afficher en plein écran.',
-              ],
-            },
-          ],
+          sections: ph.caption
+            ? [
+                {
+                  heading: 'Photographie de l’exposition au Préau de l’INSPE',
+                  paragraphs: [ph.caption],
+                },
+              ]
+            : [],
           tags: ['Le Préau', 'Exposition', 'Séance 3', 'Photographie'],
           roomId: room.id,
           roomNumber: room.number,

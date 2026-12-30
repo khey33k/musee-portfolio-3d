@@ -430,9 +430,10 @@ export class MuseumUI {
       const exhibitsHtml = matchedExhibits
         .map((ex) => {
           const isVisited = this.visitedIds.has(ex.id);
+          const displayTitle = ex.title || ex.category || 'Photographie';
           return `
             <button type="button" class="dir-exhibit-btn" data-exhibit-id="${ex.id}">
-              <span><strong>${ex.number}</strong> · ${ex.title}</span>
+              <span><strong>${ex.number}</strong> · ${displayTitle}</span>
               <span class="dir-visited-check">${isVisited ? '✓' : '→'}</span>
             </button>
           `;
@@ -683,14 +684,25 @@ export class MuseumUI {
   _renderLightboxItem() {
     const item = this.lightboxItems[this.lightboxIndex];
     if (!item) return;
+    const rawTitle = (item.title || '').trim();
+    const rawDesc = (item.caption || item.subtitle || '').trim();
     this.el.lightboxImg.src = item.url;
-    this.el.lightboxImg.alt = item.title || '';
-    const counter =
-      this.lightboxItems.length > 1
-        ? ` (${this.lightboxIndex + 1} / ${this.lightboxItems.length})`
-        : '';
-    this.el.lightboxTitle.textContent = `${item.title || ''}${counter}`;
-    this.el.lightboxDesc.textContent = item.caption || item.subtitle || '';
+    this.el.lightboxImg.alt = rawTitle || 'Photographie';
+
+    const captionBox = this.el.lightboxTitle.parentElement;
+    if (!rawTitle && !rawDesc) {
+      this.el.lightboxTitle.textContent = '';
+      this.el.lightboxDesc.textContent = '';
+      captionBox?.classList.add('hidden');
+    } else {
+      captionBox?.classList.remove('hidden');
+      const counter =
+        this.lightboxItems.length > 1
+          ? ` (${this.lightboxIndex + 1} / ${this.lightboxItems.length})`
+          : '';
+      this.el.lightboxTitle.textContent = rawTitle ? `${rawTitle}${counter}` : '';
+      this.el.lightboxDesc.textContent = rawDesc;
+    }
 
     const showNav = this.lightboxItems.length > 1;
     this.el.btnLightboxPrev.classList.toggle('hidden', !showNav);
@@ -914,7 +926,7 @@ export class MuseumUI {
             ? `${d.number} · ${d.title.slice(0, 22)}…`
             : `${d.number} · ${d.title}`;
       btn.textContent = shortLbl;
-      btn.title = `${d.number} · ${d.title}`;
+      btn.title = d.title ? `${d.number} · ${d.title}` : `${d.number} · ${d.category}`;
       btn.addEventListener('click', () => {
         if (sibId === this.activeExhibitId) return;
         this.navigator.focusExhibit(sibId);
@@ -960,12 +972,14 @@ export class MuseumUI {
     this._buildDrawerRoomTabs(d.roomId, exhibitId);
 
     const isCustomImg = Boolean(d.imageUrl);
+    const isPurePhoto =
+      d.kind === 'photo' && !d.title && !d.summary && (!d.sections || d.sections.length === 0);
 
     const parts = [];
     if (isCustomImg) {
       parts.push(`
-        <div class="drawer-hero-visual zoomable" id="drawer-hero-box">
-          <img src="${d.imageUrl}" alt="${d.title}" />
+        <div class="drawer-hero-visual zoomable${isPurePhoto ? ' photo-only' : ''}" id="drawer-hero-box">
+          <img src="${d.imageUrl}" alt="${d.title || 'Photographie'}" />
           <span class="drawer-hero-badge">Agrandir la photo ↗</span>
         </div>
       `);
@@ -974,9 +988,9 @@ export class MuseumUI {
       <div class="drawer-meta-row">
         <span class="drawer-num" style="color:${d.accentColor}">${d.number}</span>
         <span class="drawer-cat-pill">${d.category}</span>
-        <span class="drawer-readtime">${this._estimateReadTime(d)}</span>
+        ${isPurePhoto ? '' : `<span class="drawer-readtime">${this._estimateReadTime(d)}</span>`}
       </div>
-      <h2 class="drawer-title">${d.title}</h2>
+      ${d.title ? `<h2 class="drawer-title">${d.title}</h2>` : ''}
       ${d.subtitle ? `<p class="drawer-subtitle">${d.subtitle}</p>` : ''}
     `);
 
@@ -996,9 +1010,9 @@ export class MuseumUI {
             ${d.gallery
               .map(
                 (p, idx) => `
-                <button type="button" class="photo-thumb-btn" data-gallery-idx="${idx}" title="${p.title}">
-                  <img src="${p.url}" alt="${p.title}" loading="lazy" />
-                  <span class="photo-thumb-title">${p.title}</span>
+                <button type="button" class="photo-thumb-btn" data-gallery-idx="${idx}" title="${p.title || 'Agrandir la photo'}">
+                  <img src="${p.url}" alt="${p.title || 'Photographie'}" loading="lazy" />
+                  ${p.title ? `<span class="photo-thumb-title">${p.title}</span>` : ''}
                 </button>
               `
               )

@@ -1780,7 +1780,7 @@ export function buildMuseum(scene, renderer, { hdrEnvs = null, pixelRatio = 1 } 
     canvasMesh.userData = {
       interactType: 'exhibit',
       exhibitId: itemId,
-      label: `${itemNum} · ${itemTitle}`,
+      label: itemTitle ? `${itemNum} · ${itemTitle}` : `${itemNum} · ${itemCategory}`,
       sublabel: isPhotoFrame
         ? 'Cliquer pour observer cette photographie en grand'
         : 'Cliquer pour ouvrir la fiche complète',
@@ -1795,31 +1795,34 @@ export function buildMuseum(scene, renderer, { hdrEnvs = null, pixelRatio = 1 } 
     glassPane.position.z = frameDepth * 0.84;
     group.add(glassPane);
 
-    // Cartel mural (à droite pour les grands panneaux, centré dessous pour les cadres photo portrait)
-    const cartelTex = createCartelTexture({
-      number: itemNum,
-      category: itemCategory,
-      title: itemTitle,
-      accentColor,
-    });
-    const cw = isPhotoFrame ? 0.42 : 0.46;
-    const ch = isPhotoFrame ? 0.22 : 0.25;
-    const cxCartel = isPhotoFrame ? 0 : width / 2 + 0.39;
-    const cyCartel = isPhotoFrame ? -(height / 2 + 0.22) : -height / 2 + 0.22;
+    // Cartel mural (omis pour les tirages photo sans titre afin de laisser la photo seule)
+    const showCartel = !isPhotoFrame || Boolean(itemTitle && itemTitle.trim());
+    if (showCartel) {
+      const cartelTex = createCartelTexture({
+        number: itemNum,
+        category: itemCategory,
+        title: itemTitle,
+        accentColor,
+      });
+      const cw = isPhotoFrame ? 0.42 : 0.46;
+      const ch = isPhotoFrame ? 0.22 : 0.25;
+      const cxCartel = isPhotoFrame ? 0 : width / 2 + 0.39;
+      const cyCartel = isPhotoFrame ? -(height / 2 + 0.22) : -height / 2 + 0.22;
 
-    const cartelBack = new THREE.Mesh(new THREE.BoxGeometry(cw, ch, 0.01), limestoneMat);
-    cartelBack.position.set(cxCartel, cyCartel, 0.009);
-    cartelBack.castShadow = true;
-    group.add(cartelBack);
+      const cartelBack = new THREE.Mesh(new THREE.BoxGeometry(cw, ch, 0.01), limestoneMat);
+      cartelBack.position.set(cxCartel, cyCartel, 0.009);
+      cartelBack.castShadow = true;
+      group.add(cartelBack);
 
-    const cartel = new THREE.Mesh(
-      new THREE.PlaneGeometry(cw - 0.01, ch - 0.01),
-      new THREE.MeshStandardMaterial({ map: cartelTex, roughness: 0.68 })
-    );
-    cartel.position.set(cxCartel, cyCartel, 0.016);
-    cartel.userData = { ...canvasMesh.userData };
-    group.add(cartel);
-    interactables.push(cartel);
+      const cartel = new THREE.Mesh(
+        new THREE.PlaneGeometry(cw - 0.01, ch - 0.01),
+        new THREE.MeshStandardMaterial({ map: cartelTex, roughness: 0.68 })
+      );
+      cartel.position.set(cxCartel, cyCartel, 0.016);
+      cartel.userData = { ...canvasMesh.userData };
+      group.add(cartel);
+      interactables.push(cartel);
+    }
 
     // Rail + projecteurs muséaux ERCO articulés
     const trackLocalY = ceilingHeight - pos.y - 0.03;
@@ -1846,21 +1849,20 @@ export function buildMuseum(scene, renderer, { hdrEnvs = null, pixelRatio = 1 } 
           id: photoMeta.id,
           number: photoMeta.number,
           category: photoMeta.category,
-          title: photoMeta.title,
-          subtitle: photoMeta.subtitle,
+          title: photoMeta.title || '',
+          subtitle: photoMeta.subtitle || '',
           imageUrl: photoMeta.url,
-          summary: photoMeta.caption,
+          summary: photoMeta.caption || '',
           gallery: allRoomPhotos || [],
-          sections: [
-            {
-              heading: 'Photographie de l’exposition au Préau de l’INSPE',
-              paragraphs: [
-                photoMeta.caption,
-                'Cette œuvre fait partie de l’exposition contemporaine visitée lors de la séance 3 (« Dans les coulisses de la galerie d’art au Préau ») et mobilisée lors de la séance 4 (« Imaginer une activité de médiation »). Cliquez sur l’image ci-dessus pour l’afficher en plein écran.',
-              ],
-            },
-          ],
-          tags: ['Le Préau', 'Exposition', 'Séance 3', 'Photographie'],
+          sections: photoMeta.caption
+            ? [
+                {
+                  heading: 'Photographie de l’exposition au Préau de l’INSPE',
+                  paragraphs: [photoMeta.caption],
+                },
+              ]
+            : [],
+          tags: photoMeta.caption ? ['Le Préau', 'Exposition', 'Séance 3', 'Photographie'] : [],
           roomId,
           roomNumber,
           roomTitle,

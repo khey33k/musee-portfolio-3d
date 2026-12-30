@@ -1200,28 +1200,31 @@ export function createFramedPhotoTexture(photo, accentColor = '#5D7A63') {
   ctx.fillStyle = '#FAF7F1';
   ctx.fillRect(0, 0, w, h);
 
+  const hasText = Boolean((photo.title && photo.title.trim()) || (photo.subtitle && photo.subtitle.trim()));
   const padX = 56;
   const padTop = 58;
-  const padBottom = 112;
+  const padBottom = hasText ? 112 : 58;
   const imgW = w - padX * 2;
   const imgH = h - padTop - padBottom;
 
   ctx.fillStyle = '#EAE5DC';
   ctx.fillRect(padX, padTop, imgW, imgH);
 
-  // Légende discrète typographiée sous la photographie dans le passe-partout
-  ctx.fillStyle = accentColor;
-  ctx.font = '700 18px -apple-system, sans-serif';
-  ctx.fillText(photo.number, padX, h - 62);
+  // Légende discrète typographiée uniquement si la photo possède un titre ou sous-titre
+  if (hasText) {
+    ctx.fillStyle = accentColor;
+    ctx.font = '700 18px -apple-system, sans-serif';
+    ctx.fillText(photo.number, padX, h - 62);
 
-  ctx.fillStyle = '#24221F';
-  ctx.font = '500 26px Georgia, serif';
-  ctx.fillText(photo.title, padX + 74, h - 60);
+    ctx.fillStyle = '#24221F';
+    ctx.font = '500 26px Georgia, serif';
+    ctx.fillText(photo.title, padX + 74, h - 60);
 
-  ctx.fillStyle = '#7A746B';
-  ctx.font = '400 17px -apple-system, sans-serif';
-  const sub = (photo.subtitle || '').slice(0, 62);
-  ctx.fillText(sub, padX, h - 32);
+    ctx.fillStyle = '#7A746B';
+    ctx.font = '400 17px -apple-system, sans-serif';
+    const sub = (photo.subtitle || '').slice(0, 62);
+    ctx.fillText(sub, padX, h - 32);
+  }
 
   const texture = finalizeTexture(canvas, { srgb: true });
 

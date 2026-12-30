@@ -1363,6 +1363,18 @@ body.drawer-open .minimap-widget {
   cursor: zoom-in;
 }
 
+.drawer-hero-visual.photo-only {
+  height: auto;
+  max-height: 460px;
+}
+
+.drawer-hero-visual.photo-only img {
+  height: auto;
+  max-height: 460px;
+  object-fit: contain;
+  background: var(--surface-subtle);
+}
+
 .drawer-hero-badge {
   position: absolute;
   top: 10px;
