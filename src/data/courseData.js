@@ -248,10 +248,6 @@ export const ATRIUM_DATA = {
         ],
       },
     ],
-    quote: {
-      text: '« Passer de la simple découverte d’un lieu à la réflexion sur la manière de le faire découvrir aux autres. »',
-      author: 'Fil conducteur — Najwa Ghorab (MEEF DIPEA · SI 2.7)',
-    },
     tags: ['SI 2.7 · BC2', 'De visiteuse à conceptrice', 'Médiation culturelle', 'Constantine'],
   },
 
